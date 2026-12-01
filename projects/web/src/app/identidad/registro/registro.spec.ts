@@ -123,6 +123,16 @@ describe('Registro', () => {
     expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Crear cuenta');
   });
 
+  it('el enlace «Inicie sesión» lleva a la pantalla de inicio de sesión (HU2)', async () => {
+    const enlace = [...pagina.querySelectorAll('a')].find((a) => a.textContent?.includes('Inicie sesión'))!;
+    expect(enlace.closest('p')?.textContent?.trim()).toBe('¿Ya tiene cuenta? Inicie sesión');
+
+    enlace.click();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/iniciar-sesion');
+  });
+
   describe('CA5: rol', () => {
     it('CA5: solo ofrece Jugador y Administrador de cancha', async () => {
       const opciones = await (await material.getHarness(MatRadioGroupHarness)).getRadioButtons();

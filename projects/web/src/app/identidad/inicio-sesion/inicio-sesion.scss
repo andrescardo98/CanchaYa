@@ -39,3 +39,21 @@ button {
   background-color: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
 }
+
+// Enlace a la otra pantalla, centrado debajo del botón
+.otra-pantalla {
+  margin: 16px 0 0;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+
+  a {
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+}

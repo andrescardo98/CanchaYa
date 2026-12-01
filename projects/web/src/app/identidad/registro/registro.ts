@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
@@ -55,6 +55,7 @@ const FORMATO_CELULAR = /^\+?[0-9]+$/;
   selector: 'app-registro',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -74,6 +75,7 @@ export class Registro {
 
   protected readonly soloTocados = soloTocados;
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
+  protected readonly rutaInicioSesion = RUTA_INICIO_SESION;
 
   /** Error del backend que no va junto a un campo (P4) o ERR-GEN-07 (AG-10). */
   protected readonly aviso = signal<string | null>(null);

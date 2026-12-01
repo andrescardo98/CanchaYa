@@ -4,7 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
 import { formato, sinSoloEspacios, soloTocados } from '../../core/validadores';
@@ -22,7 +22,7 @@ const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  */
 @Component({
   selector: 'app-inicio-sesion',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule],
   templateUrl: './inicio-sesion.html',
   styleUrl: './inicio-sesion.scss',
 })
