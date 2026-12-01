@@ -117,7 +117,7 @@ Solo se agregan los textos del formato de cada tipo de documento a `catalogo-men
   |---|---|---|
   | `rol` | Obligatorio (P9) | `obligatorio('rol')` |
   | `nombre` | Obligatorio; longitud 1 a 100; solo letras y espacios (`^[\p{L} ]+$`, sobre el valor recortado) | `obligatorio`, `longitud('nombre', 1, 100)`, `formatoInvalido('nombre')` |
-  | `correoElectronico` | Obligatorio; longitud 5 a 150; formato, sobre el valor recortado. Si es válido, pregunta a `correo-disponible` (CA8) | `obligatorio`, `longitud`, `formatoInvalido`, y el `mensaje` de ERR-USU-01 tal como llega |
+  | `correoElectronico` | Obligatorio; longitud 5 a 150; formato, sobre el valor recortado. Si es válido, pregunta a `correo-disponible` (CA8). Si la consulta falla no se muestra nada (al registrarse el backend vuelve a revisar, CA3), y si la respuesta llega cuando el correo ya cambió, se descarta | `obligatorio`, `longitud`, `formatoInvalido`, y el `mensaje` de ERR-USU-01 tal como llega |
   | `contrasena` | `type="password"` (AG-13). Solo obligatorio; la longitud y la composición las decide el backend (P2) | `obligatorio('contrasena')` |
   | `tipoDocumento` | Obligatorio | `obligatorio('tipoDocumento')` |
   | `numeroDocumento` | Obligatorio; longitud 5 a 20. El formato del tipo lo decide el backend (CA10, P1) | `obligatorio`, `longitud('numeroDocumento', 5, 20)` |

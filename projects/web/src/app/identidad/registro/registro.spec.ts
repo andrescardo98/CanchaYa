@@ -8,8 +8,12 @@ import { MatRadioGroupHarness } from '@angular/material/radio/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { environment } from '../../../environments/environment';
 import { routes } from '../../app.routes';
 import { MensajesService } from '../../core/mensajes.service';
+
+const URL_CORREO_DISPONIBLE = `${environment.apiUrl}/usuarios/correo-disponible`;
+const CORREO_REGISTRADO = 'Ya existe una cuenta registrada con este correo electrónico.';
 
 // El backend (UsuarioController) lo reemplaza HttpTestingController; las rutas son las reales de app.routes.ts.
 // Las piezas de Material (selector, casilla, opciones de rol) se manejan con sus harnesses de prueba.
@@ -62,6 +66,14 @@ describe('Registro', () => {
     harness.detectChanges();
   }
 
+  /** CA8: responde la consulta de correo-disponible que hace la pantalla al salir del correo. */
+  function responderCorreo(correo: string, respuesta: object) {
+    backend
+      .expectOne((p) => p.url === URL_CORREO_DISPONIBLE && p.params.get('correoElectronico') === correo)
+      .flush(respuesta);
+    harness.detectChanges();
+  }
+
   async function elegirTipo(nombre: string) {
     const selector = await material.getHarness(MatSelectHarness);
     await selector.open();
@@ -102,12 +114,16 @@ describe('Registro', () => {
     for (const [nombre, valor] of correctos) {
       it(`CA6: ${nombre}`, () => {
         escribir(nombre, valor);
+        if (nombre === 'correoElectronico') {
+          responderCorreo(valor, { disponible: true });
+        }
         expect(error(nombre)).toBeUndefined();
       });
     }
 
     it('CA6: un correo con espacios en los extremos es correcto (AG-06)', () => {
       escribir('correoElectronico', '  santiago@correo.com ');
+      responderCorreo('santiago@correo.com', { disponible: true });
       expect(error('correoElectronico')).toBeUndefined();
     });
   });
@@ -164,6 +180,63 @@ describe('Registro', () => {
 
     it('CA7: un campo que no se ha tocado no muestra mensaje (AG-02)', () => {
       expect(pagina.querySelectorAll('mat-error').length).toBe(0);
+    });
+  });
+
+  describe('CA8: correo ya registrado al salir del campo', () => {
+    it('CA8: si el correo ya está registrado muestra ERR-USU-01 tal como llega, junto al campo', () => {
+      escribir('correoElectronico', 'santiago@correo.com');
+      responderCorreo('santiago@correo.com', { disponible: false, codigo: 'ERR-USU-01', mensaje: CORREO_REGISTRADO });
+
+      expect(error('correoElectronico')).toBe(CORREO_REGISTRADO);
+    });
+
+    it('CA8: si el correo está libre no muestra mensaje', () => {
+      escribir('correoElectronico', 'nuevo@correo.com');
+      responderCorreo('nuevo@correo.com', { disponible: true });
+
+      expect(error('correoElectronico')).toBeUndefined();
+    });
+
+    it('CA8: con un correo vacío o sin formato no consulta al backend: el mensaje es ERR-GEN-01 o 02', () => {
+      escribir('correoElectronico', '');
+      escribir('correoElectronico', 'santiago.correo.com');
+
+      backend.expectNone((p) => p.url === URL_CORREO_DISPONIBLE);
+      expect(error('correoElectronico')).toBe(mensajes.formatoInvalido('correoElectronico'));
+    });
+
+    it('CA8: al cambiar el correo se quita ERR-USU-01 hasta volver a consultar', () => {
+      escribir('correoElectronico', 'santiago@correo.com');
+      responderCorreo('santiago@correo.com', { disponible: false, codigo: 'ERR-USU-01', mensaje: CORREO_REGISTRADO });
+
+      const input = campo('correoElectronico');
+      input.value = 'santiago2@correo.com';
+      input.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+
+      expect(error('correoElectronico')).toBeUndefined();
+    });
+
+    it('CA8: si la respuesta llega cuando el correo ya cambió, no marca el correo nuevo', () => {
+      escribir('correoElectronico', 'santiago@correo.com');
+      const input = campo('correoElectronico');
+      input.value = 'otro@correo.com';
+      input.dispatchEvent(new Event('input'));
+
+      responderCorreo('santiago@correo.com', { disponible: false, codigo: 'ERR-USU-01', mensaje: CORREO_REGISTRADO });
+
+      expect(error('correoElectronico')).toBeUndefined();
+    });
+
+    it('CA8: si la consulta falla no muestra nada; al registrarse el backend vuelve a revisar el correo (CA3)', () => {
+      escribir('correoElectronico', 'santiago@correo.com');
+      backend
+        .expectOne((p) => p.url === URL_CORREO_DISPONIBLE)
+        .flush(null, { status: 500, statusText: 'Error' });
+      harness.detectChanges();
+
+      expect(error('correoElectronico')).toBeUndefined();
     });
   });
 

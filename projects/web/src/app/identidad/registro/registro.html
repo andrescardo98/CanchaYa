@@ -36,6 +36,7 @@
         type="email"
         autocomplete="email"
         [errorStateMatcher]="soloTocados"
+        (blur)="verificarCorreo()"
       />
       <mat-hint>Con este correo iniciará sesión y recibirá las confirmaciones.</mat-hint>
       <mat-error>{{ mensajeError('correoElectronico') }}</mat-error>

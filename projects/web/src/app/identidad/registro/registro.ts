@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,7 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MensajesService } from '../../core/mensajes.service';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { TIPOS_DOCUMENTO, TipoDocumento } from '../tipos-documento';
-import { RolRegistro } from '../usuarios.service';
+import { RolRegistro, UsuariosService } from '../usuarios.service';
 
 type Campo = 'rol' | 'nombre' | 'correoElectronico' | 'contrasena' | 'tipoDocumento' | 'numeroDocumento' | 'numeroCelular';
 
@@ -40,6 +40,9 @@ const FORMATO_CELULAR = /^\+?[0-9]+$/;
 })
 export class Registro {
   protected readonly mensajes = inject(MensajesService);
+  private readonly usuarios = inject(UsuariosService);
+  private readonly destruir = inject(DestroyRef);
+  private readonly cambios = inject(ChangeDetectorRef);
 
   protected readonly soloTocados = soloTocados;
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
@@ -83,6 +86,34 @@ export class Registro {
       .subscribe(() => this.formulario.controls.autorizacionAcudiente.setValue(false));
   }
 
+  /**
+   * CA8: al salir del correo, si no tiene errores, pregunta al backend si ya está registrado y, si lo
+   * está, muestra ERR-USU-01 junto al campo tal como llega. Al cambiar el correo, Angular vuelve a
+   * validar y el mensaje se quita. Si la consulta falla no se muestra nada: al registrarse, el backend
+   * revisa el correo otra vez (CA3).
+   */
+  protected verificarCorreo(): void {
+    const control = this.formulario.controls.correoElectronico;
+    if (control.invalid) {
+      return;
+    }
+    const correo = control.value;
+    this.usuarios
+      .correoDisponible(correo)
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        next: (mensaje) => {
+          // Si el usuario ya escribió otro correo, la respuesta es de uno que ya no está en el campo
+          if (mensaje && control.value === correo) {
+            control.setErrors({ servidor: mensaje });
+            // Sin zone.js, la pantalla se actualiza cuando se le avisa que algo cambió
+            this.cambios.markForCheck();
+          }
+        },
+        error: () => undefined,
+      });
+  }
+
   /** El envío al backend y sus respuestas son de T5; por ahora solo muestra todos los errores (AG-03). */
   protected crearCuenta(): void {
     if (this.formulario.invalid) {
@@ -95,6 +126,10 @@ export class Registro {
     const errores = this.formulario.controls[campo].errors;
     if (!errores) {
       return '';
+    }
+    // El mensaje del backend, tal como llega (CA8)
+    if (errores['servidor']) {
+      return errores['servidor'] as string;
     }
     if (errores['required'] || errores['obligatorio']) {
       return this.mensajes.obligatorio(campo);
