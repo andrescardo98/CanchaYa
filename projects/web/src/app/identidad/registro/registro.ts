@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,12 +8,38 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
+import { RespuestaError } from '../../core/modelos';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { TIPOS_DOCUMENTO, TipoDocumento } from '../tipos-documento';
+import { RUTA_INICIO_SESION } from '../sesion.service';
 import { RolRegistro, UsuariosService } from '../usuarios.service';
 
-type Campo = 'rol' | 'nombre' | 'correoElectronico' | 'contrasena' | 'tipoDocumento' | 'numeroDocumento' | 'numeroCelular';
+type Campo =
+  | 'rol'
+  | 'nombre'
+  | 'correoElectronico'
+  | 'contrasena'
+  | 'tipoDocumento'
+  | 'numeroDocumento'
+  | 'numeroCelular'
+  | 'autorizacionAcudiente';
+
+/**
+ * P4: las reglas del dominio responden sin `campo` (ReglaNegocioException). Esta tabla solo dice junto
+ * a qué campo se muestra cada mensaje; no decide nada. Un código que no está aquí va al aviso de arriba
+ * del botón, para que ningún error se pierda.
+ */
+const CAMPO_POR_CODIGO: Record<string, Campo> = {
+  'ERR-USU-01': 'correoElectronico', // CA3
+  'ERR-USU-02': 'numeroDocumento', // CA4
+  'ERR-USU-03': 'rol', // CA5, P9
+  'ERR-USU-12': 'contrasena', // CA9
+  'ERR-USU-13': 'numeroDocumento', // CA10
+  'ERR-USU-14': 'tipoDocumento', // CA12
+  'ERR-USU-15': 'autorizacionAcudiente', // CA13
+};
 
 // Las mismas expresiones de SolicitudRegistro en el backend: aquí solo guían al usuario (AC-03.1)
 const FORMATO_NOMBRE = /^[\p{L} ]+$/u;
@@ -43,9 +70,15 @@ export class Registro {
   private readonly usuarios = inject(UsuariosService);
   private readonly destruir = inject(DestroyRef);
   private readonly cambios = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
 
   protected readonly soloTocados = soloTocados;
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
+
+  /** Error del backend que no va junto a un campo (P4) o ERR-GEN-07 (AG-10). */
+  protected readonly aviso = signal<string | null>(null);
+
+  protected readonly enviando = signal(false);
 
   protected readonly formulario = new FormGroup({
     // P9: Jugador marcado al abrir, como en el prototipo. CA5: solo los dos roles que se pueden elegir
@@ -114,11 +147,34 @@ export class Registro {
       });
   }
 
-  /** El envío al backend y sus respuestas son de T5; por ahora solo muestra todos los errores (AG-03). */
   protected crearCuenta(): void {
+    this.aviso.set(null);
+    // CA2: con datos inválidos no se envía nada y se muestran todos los mensajes (AG-03)
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      return;
     }
+
+    this.enviando.set(true);
+    const datos = this.formulario.getRawValue();
+    this.usuarios
+      .registrar({
+        ...datos,
+        // Con el formulario válido, los dos ya tienen valor (Validators.required)
+        rol: datos.rol as RolRegistro,
+        tipoDocumento: datos.tipoDocumento as TipoDocumento,
+      })
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        // CA1, CA11: a iniciar sesión con EXI-USU-01. Al salir de la pantalla el formulario se descarta
+        next: (mensaje) => void this.router.navigateByUrl(RUTA_INICIO_SESION, { state: { aviso: mensaje } }),
+        error: (error: unknown) => {
+          // CA3, CA4, AG-04: se conserva lo escrito, menos la contraseña
+          this.formulario.controls.contrasena.reset();
+          this.mostrarError(error);
+          this.enviando.set(false);
+        },
+      });
   }
 
   /** CA7: el mensaje del primer error del campo, en el orden del backend (01, 02, 03). */
@@ -142,6 +198,28 @@ export class Registro {
       return this.mensajes.longitud(campo, minimo, maximo);
     }
     return '';
+  }
+
+  /** Cada mensaje junto a su campo (el `campo` del 400 o la tabla de P4); los demás, en el aviso. */
+  private mostrarError(error: unknown): void {
+    const errores = error instanceof HttpErrorResponse ? (error.error as RespuestaError | null)?.errores : undefined;
+    if (!errores?.length) {
+      this.aviso.set(this.mensajes.texto('ERR-GEN-07'));
+      return;
+    }
+
+    const generales: string[] = [];
+    for (const { codigo, campo, mensaje } of errores) {
+      const nombre = campo ?? CAMPO_POR_CODIGO[codigo];
+      const control = nombre ? this.formulario.get(nombre) : null;
+      if (control) {
+        control.setErrors({ servidor: mensaje });
+        control.markAsTouched();
+      } else {
+        generales.push(mensaje);
+      }
+    }
+    this.aviso.set(generales.length ? generales.join(' ') : null);
   }
 
   /** P1: «Formato: …» del tipo elegido, tomado del catálogo. */

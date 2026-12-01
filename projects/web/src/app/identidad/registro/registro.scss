@@ -90,6 +90,16 @@ mat-error {
   font: var(--mat-sys-body-small);
 }
 
+// Error del backend que no va junto a un campo (P4) o ERR-GEN-07 (AG-10), como en el inicio de sesión
+.aviso {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-body-medium);
+}
+
 button {
   width: 100%;
   margin-top: 8px;

@@ -6,13 +6,15 @@ import { TestBed } from '@angular/core/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatRadioGroupHarness } from '@angular/material/radio/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { routes } from '../../app.routes';
 import { MensajesService } from '../../core/mensajes.service';
 
+const URL_USUARIOS = `${environment.apiUrl}/usuarios`;
 const URL_CORREO_DISPONIBLE = `${environment.apiUrl}/usuarios/correo-disponible`;
+const CUENTA_CREADA = 'Su cuenta se creó correctamente. Inicie sesión para continuar.';
 const CORREO_REGISTRADO = 'Ya existe una cuenta registrada con este correo electrónico.';
 
 // El backend (UsuarioController) lo reemplaza HttpTestingController; las rutas son las reales de app.routes.ts.
@@ -83,6 +85,38 @@ describe('Registro', () => {
 
   async function casillaAcudiente(): Promise<MatCheckboxHarness | null> {
     return material.getHarnessOrNull(MatCheckboxHarness);
+  }
+
+  /** Deja el formulario completo y válido, como lo llenaría un jugador con cédula. */
+  async function llenar() {
+    escribir('nombre', 'Santiago Ramírez');
+    escribir('correoElectronico', 'santiago@correo.com');
+    responderCorreo('santiago@correo.com', { disponible: true });
+    escribir('contrasena', 'Clave123');
+    await elegirTipo('Cédula de ciudadanía (CC)');
+    escribir('numeroDocumento', '1036123456');
+    escribir('numeroCelular', '+573001234567');
+  }
+
+  function enviar() {
+    pagina.querySelector('form')!.dispatchEvent(new Event('submit'));
+    harness.detectChanges();
+  }
+
+  /** Responde POST /api/usuarios con un error, en el formato RespuestaError. */
+  async function responderError(status: number, errores: { codigo: string; campo?: string; mensaje: string }[]) {
+    backend.expectOne(URL_USUARIOS).flush({ errores }, { status, statusText: 'Error' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
+  /** El mensaje junto a las opciones de rol o junto a la casilla del acudiente, que no son un mat-form-field. */
+  function errorEn(selector: string): string | undefined {
+    return pagina.querySelector(`${selector} mat-error`)?.textContent?.trim();
+  }
+
+  function aviso(): string | undefined {
+    return pagina.querySelector('[role="alert"]')?.textContent?.trim();
   }
 
   it('el título de la pantalla es «Crear cuenta», como en el prototipo', () => {
@@ -291,6 +325,171 @@ describe('Registro', () => {
 
       await elegirTipo('Tarjeta de identidad (TI)');
       expect(await (await casillaAcudiente())!.isChecked()).toBe(false);
+    });
+  });
+
+  describe('CA1: registro exitoso', () => {
+    it('CA1: envía los datos y lleva a «Iniciar sesión» con el mensaje EXI-USU-01', async () => {
+      await llenar();
+      enviar();
+
+      const peticion = backend.expectOne(URL_USUARIOS);
+      expect(peticion.request.method).toBe('POST');
+      expect(peticion.request.body).toEqual({
+        nombre: 'Santiago Ramírez',
+        correoElectronico: 'santiago@correo.com',
+        contrasena: 'Clave123',
+        tipoDocumento: 'CC',
+        numeroDocumento: '1036123456',
+        numeroCelular: '+573001234567',
+        rol: 'JUGADOR',
+        autorizacionAcudiente: false,
+      });
+      peticion.flush({ codigo: 'EXI-USU-01', mensaje: CUENTA_CREADA }, { status: 201, statusText: 'Created' });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      // CA11: la cuenta queda lista para iniciar sesión, sin verificar el correo
+      expect(TestBed.inject(Router).url).toBe('/iniciar-sesion');
+      expect(harness.routeNativeElement!.querySelector('[role="status"]')?.textContent?.trim()).toBe(CUENTA_CREADA);
+    });
+
+    it('CA1: envía el rol elegido', async () => {
+      await llenar();
+      const grupo = await material.getHarness(MatRadioGroupHarness);
+      await grupo.checkRadioButton({ label: /Administrador de cancha/ });
+      enviar();
+
+      const peticion = backend.expectOne(URL_USUARIOS);
+      expect(peticion.request.body).toMatchObject({ rol: 'ADMINISTRADOR_CANCHA' });
+      peticion.flush({ codigo: 'EXI-USU-01', mensaje: CUENTA_CREADA }, { status: 201, statusText: 'Created' });
+      await harness.fixture.whenStable();
+    });
+
+    it('mientras espera la respuesta, el botón queda deshabilitado', async () => {
+      await llenar();
+      enviar();
+
+      const boton = pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      expect(boton.disabled).toBe(true);
+      await responderError(422, [{ codigo: 'ERR-USU-01', mensaje: CORREO_REGISTRADO }]);
+      expect(boton.disabled).toBe(false);
+    });
+  });
+
+  describe('CA2: datos incorrectos', () => {
+    it('CA2: al pulsar «Crear cuenta» con el formulario vacío muestra ERR-GEN-01 en cada campo y no envía nada', () => {
+      enviar();
+
+      backend.expectNone(URL_USUARIOS);
+      const campos = ['nombre', 'correoElectronico', 'contrasena', 'tipoDocumento', 'numeroDocumento', 'numeroCelular'];
+      for (const nombre of campos) {
+        expect(error(nombre), nombre).toBe(mensajes.obligatorio(nombre));
+      }
+    });
+
+    it('CA2: muestra junto a su campo los errores del backend', async () => {
+      await llenar();
+      enviar();
+      await responderError(400, [
+        { codigo: 'ERR-GEN-02', campo: 'nombre', mensaje: 'Mensaje de ERR-GEN-02' },
+        { codigo: 'ERR-GEN-03', campo: 'numeroCelular', mensaje: 'Mensaje de ERR-GEN-03' },
+      ]);
+
+      expect(error('nombre')).toBe('Mensaje de ERR-GEN-02');
+      expect(error('numeroCelular')).toBe('Mensaje de ERR-GEN-03');
+      expect(aviso()).toBeUndefined();
+    });
+  });
+
+  describe('P4: errores del dominio junto a su campo', () => {
+    it('CA3: ERR-USU-01 va junto al correo, se conservan los datos y se borra la contraseña (AG-04)', async () => {
+      await llenar();
+      enviar();
+      await responderError(422, [{ codigo: 'ERR-USU-01', mensaje: CORREO_REGISTRADO }]);
+
+      expect(error('correoElectronico')).toBe(CORREO_REGISTRADO);
+      expect(campo('nombre').value).toBe('Santiago Ramírez');
+      expect(campo('correoElectronico').value).toBe('santiago@correo.com');
+      expect(campo('numeroDocumento').value).toBe('1036123456');
+      expect(campo('contrasena').value).toBe('');
+      expect(TestBed.inject(Router).url).toBe('/registro');
+    });
+
+    const casos: [string, string, string][] = [
+      ['CA4', 'ERR-USU-02', 'numeroDocumento'],
+      ['CA9', 'ERR-USU-12', 'contrasena'],
+      ['CA10', 'ERR-USU-13', 'numeroDocumento'],
+      ['CA12', 'ERR-USU-14', 'tipoDocumento'],
+    ];
+    for (const [criterio, codigo, nombre] of casos) {
+      it(`${criterio}: ${codigo} va junto a ${nombre}, tal como llega`, async () => {
+        await llenar();
+        enviar();
+        await responderError(422, [{ codigo, mensaje: `Mensaje de ${codigo}` }]);
+
+        expect(error(nombre)).toBe(`Mensaje de ${codigo}`);
+        expect(aviso()).toBeUndefined();
+      });
+    }
+
+    it('CA13: con TI envía la declaración marcada', async () => {
+      await llenar();
+      await elegirTipo('Tarjeta de identidad (TI)');
+      await (await casillaAcudiente())!.check();
+      enviar();
+
+      const peticion = backend.expectOne(URL_USUARIOS);
+      expect(peticion.request.body).toMatchObject({ tipoDocumento: 'TI', autorizacionAcudiente: true });
+      peticion.flush({ codigo: 'EXI-USU-01', mensaje: CUENTA_CREADA }, { status: 201, statusText: 'Created' });
+      await harness.fixture.whenStable();
+    });
+
+    it('CA13: el mensaje de ERR-USU-15 va junto a la casilla del acudiente', async () => {
+      await llenar();
+      await elegirTipo('Tarjeta de identidad (TI)');
+      enviar();
+      await responderError(422, [{ codigo: 'ERR-USU-15', mensaje: 'Mensaje de ERR-USU-15' }]);
+
+      expect(errorEn('.acudiente')).toBe('Mensaje de ERR-USU-15');
+    });
+
+    it('P9: ERR-USU-03 va junto a las opciones de rol', async () => {
+      await llenar();
+      enviar();
+      await responderError(422, [{ codigo: 'ERR-USU-03', mensaje: 'Mensaje de ERR-USU-03' }]);
+
+      expect(errorEn('.rol')).toBe('Mensaje de ERR-USU-03');
+    });
+
+    it('P4: un código que no está en la tabla se muestra en el aviso de arriba del botón', async () => {
+      await llenar();
+      enviar();
+      await responderError(422, [{ codigo: 'ERR-USU-99', mensaje: 'Un error que la pantalla no conoce.' }]);
+
+      expect(aviso()).toBe('Un error que la pantalla no conoce.');
+    });
+  });
+
+  describe('AG-10: falla inesperada', () => {
+    it('AG-10: sin conexión muestra ERR-GEN-07', async () => {
+      await llenar();
+      enviar();
+      backend.expectOne(URL_USUARIOS).error(new ProgressEvent('error'), { status: 0 });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(aviso()).toBe(mensajes.texto('ERR-GEN-07'));
+    });
+
+    it('AG-10: un 500 sin RespuestaError muestra ERR-GEN-07', async () => {
+      await llenar();
+      enviar();
+      backend.expectOne(URL_USUARIOS).flush(null, { status: 500, statusText: 'Error' });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(aviso()).toBe(mensajes.texto('ERR-GEN-07'));
     });
   });
 });

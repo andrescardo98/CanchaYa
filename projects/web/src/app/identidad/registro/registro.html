@@ -77,9 +77,15 @@
     </div>
 
     @if (tipoDocumento() === 'TI') {
-      <mat-checkbox class="acudiente" formControlName="autorizacionAcudiente">
-        Declaro que cuento con la autorización de mi padre, madre o acudiente para registrarme.
-      </mat-checkbox>
+      <div class="acudiente">
+        <mat-checkbox formControlName="autorizacionAcudiente">
+          Declaro que cuento con la autorización de mi padre, madre o acudiente para registrarme.
+        </mat-checkbox>
+        <!-- CA13: ERR-USU-15 tal como llega; se quita al marcar la casilla -->
+        @if (formulario.controls.autorizacionAcudiente.invalid) {
+          <mat-error>{{ mensajeError('autorizacionAcudiente') }}</mat-error>
+        }
+      </div>
     }
 
     <mat-form-field>
@@ -96,6 +102,10 @@
       <mat-error>{{ mensajeError('numeroCelular') }}</mat-error>
     </mat-form-field>
 
-    <button mat-flat-button type="submit">Crear cuenta</button>
+    @if (aviso(); as texto) {
+      <p class="aviso" role="alert">{{ texto }}</p>
+    }
+
+    <button mat-flat-button type="submit" [disabled]="enviando()">Crear cuenta</button>
   </form>
 </section>
