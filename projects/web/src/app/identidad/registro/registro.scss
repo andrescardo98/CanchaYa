@@ -1,0 +1,115 @@
+// Primero el celular (AG-21): la tarjeta ocupa el ancho y todo va en una columna. En el computador
+// queda centrada con un ancho máximo, con los dos roles en una fila y el tipo y el número de
+// documento en otra, como en el prototipo «01 Registro de usuario».
+.registro {
+  max-width: 610px;
+  margin: 0 auto;
+  padding-top: 16px;
+}
+
+h1 {
+  margin: 0 0 8px;
+}
+
+.apoyo {
+  margin: 0 0 24px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+// --- Rol: dos tarjetas de opción ------------------------------------------------------------
+.rol {
+  margin: 0 0 16px;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font: var(--mat-sys-body-medium);
+    font-weight: 500;
+  }
+}
+
+.obligatorio {
+  color: var(--mat-sys-error);
+}
+
+.opciones-rol {
+  display: grid;
+  gap: 12px;
+}
+
+.opcion-rol {
+  padding: 8px 12px 8px 4px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 14px;
+
+  // El texto de la opción en dos líneas: título y detalle
+  ::ng-deep label {
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+  }
+
+  &.mat-mdc-radio-checked {
+    border-color: var(--mat-sys-primary);
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+  }
+}
+
+.opcion-rol__titulo {
+  font: var(--mat-sys-body-large);
+}
+
+.opcion-rol__detalle {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// --- Documento y declaración del acudiente --------------------------------------------------
+.documento {
+  display: flex;
+  flex-direction: column;
+}
+
+.acudiente {
+  margin: -4px 0 16px;
+}
+
+mat-error {
+  font: var(--mat-sys-body-small);
+}
+
+button {
+  width: 100%;
+  margin-top: 8px;
+}
+
+@media (min-width: 600px) {
+  .opciones-rol {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .documento {
+    flex-direction: row;
+    gap: 16px;
+  }
+
+  .documento__tipo {
+    flex: 1;
+  }
+
+  .documento__numero {
+    flex: 2;
+  }
+}

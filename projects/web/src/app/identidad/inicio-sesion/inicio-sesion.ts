@@ -1,20 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
+import { formato, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { PAGINA_INICIO } from '../pagina-inicio';
 import { SesionService } from '../sesion.service';
 
@@ -22,25 +15,6 @@ type Campo = 'correoElectronico' | 'contrasena';
 
 // La misma expresión de SolicitudInicioSesion en el backend: aquí solo guía al usuario (AC-03.1)
 const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
-/** AG-06: un campo con solo espacios cuenta como vacío (ERR-GEN-01). */
-function sinSoloEspacios(control: AbstractControl<string>): ValidationErrors | null {
-  return control.value && control.value.trim() === '' ? { obligatorio: true } : null;
-}
-
-/** ERR-GEN-02, sobre el correo sin los espacios de los extremos (AG-06). */
-function formatoCorreo(control: AbstractControl<string>): ValidationErrors | null {
-  const correo = control.value?.trim() ?? '';
-  return correo === '' || FORMATO_CORREO.test(correo) ? null : { formato: true };
-}
-
-/**
- * Muestra el error de un campo solo cuando el usuario ya salió de él o intentó enviar (AG-02, AG-03).
- * Así, la contraseña que se borra después de un error no aparece marcada como obligatoria (AG-04).
- */
-const soloTocados: ErrorStateMatcher = {
-  isErrorState: (control) => !!control && control.invalid && control.touched,
-};
 
 /**
  * Pantalla «Iniciar sesión» (HU2). Las validaciones solo guían al usuario antes de enviar; quien
@@ -62,7 +36,7 @@ export class InicioSesion {
   protected readonly formulario = new FormGroup({
     correoElectronico: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, sinSoloEspacios, formatoCorreo],
+      validators: [Validators.required, sinSoloEspacios, formato(FORMATO_CORREO)],
     }),
     contrasena: new FormControl('', { nonNullable: true, validators: [Validators.required, sinSoloEspacios] }),
   });
