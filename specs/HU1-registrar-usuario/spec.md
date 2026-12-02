@@ -1,6 +1,6 @@
 # HU1 · Registrarse en la plataforma (solo la pantalla)
 
-**Estado:** Implementada (backend, antes de `specs/`) · Aprobada (pantalla, 1-dic-2026) · **HU:** [HU1](../../docs/historias/HU1.md) · **Módulo:** Identidad y acceso (`co.edu.uco.canchaya.identidad`) · **Alcance:** solo la pantalla
+**Estado:** Implementada (backend, antes de `specs/`) · Implementada (pantalla, 1-dic-2026; aprobada el mismo día) · **HU:** [HU1](../../docs/historias/HU1.md) · **Módulo:** Identidad y acceso (`co.edu.uco.canchaya.identidad`) · **Alcance:** solo la pantalla
 
 El backend se implementó antes de que existiera esta carpeta, así que esta especificación cubre **solo la pantalla** y el contrato se copia del código real. Reutiliza lo que dejó HU2: `MensajesService`, `RespuestaError`, el aviso que recibe la pantalla de inicio de sesión por el `state` de la navegación y el estilo de la tarjeta.
 

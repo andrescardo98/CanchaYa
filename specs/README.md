@@ -79,7 +79,7 @@ Ninguna por ahora.
 
 | HU | Especificación | Estado |
 |---|---|---|
-| HU1 | [HU1-registrar-usuario](HU1-registrar-usuario/spec.md) (solo la pantalla) | Implementada (backend) · Aprobada (pantalla) |
+| HU1 | [HU1-registrar-usuario](HU1-registrar-usuario/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU2 | [HU2-iniciar-sesion](HU2-iniciar-sesion/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU8 | [HU8-modificar-escenario](HU8-modificar-escenario/spec.md) | Implementada |
 | HU9 | [HU9-modificar-cancha](HU9-modificar-cancha/spec.md) | Implementada |
