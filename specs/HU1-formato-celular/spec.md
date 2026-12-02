@@ -1,6 +1,6 @@
 # HU1 · Formato del celular según el país (política 17)
 
-**Estado:** Aprobada (1-dic-2026) · **HU:** [HU1](../../docs/historias/HU1.md) (CA14) y [HU3](../../docs/historias/HU3.md) (CA9, solo el backend) · **Módulo:** Identidad y acceso (`co.edu.uco.canchaya.identidad`) · **Alcance:** backend y pantalla (la de registro; la de HU3 aún no existe)
+**Estado:** Implementada (1-dic-2026) · **HU:** [HU1](../../docs/historias/HU1.md) (CA14) y [HU3](../../docs/historias/HU3.md) (CA9, solo el backend) · **Módulo:** Identidad y acceso (`co.edu.uco.canchaya.identidad`) · **Alcance:** backend y pantalla (la de registro; la de HU3 aún no existe)
 
 La regla nueva salió de probar la pantalla de registro ([HU1-registrar-usuario](../HU1-registrar-usuario/spec.md)): el backend aceptaba `+3005697411` o `+57` solo. Se definió en los Excel y se publicó en `docs/` con el #41. Esta especificación la lleva al código y cambia el campo del celular de la pantalla por un selector de indicativo con banderas.
 
