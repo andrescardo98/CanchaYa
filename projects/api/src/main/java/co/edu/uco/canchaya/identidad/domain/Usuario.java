@@ -41,7 +41,7 @@ public final class Usuario {
 	 * Responsabilidad «registrarse». Las políticas 1, 2 y 4 necesitan la base de datos y las
 	 * revisa el caso de uso. Recibe la contraseña ya cifrada (política 5).
 	 *
-	 * @throws ReglaNegocioException ERR-USU-03, ERR-USU-13, ERR-USU-14 o ERR-USU-15
+	 * @throws ReglaNegocioException ERR-USU-03, ERR-USU-13, ERR-USU-14, ERR-USU-15 o ERR-USU-17
 	 */
 	public static Usuario registrar(String nombre, String correoElectronico, String contrasenaHash,
 			TipoDocumento tipoDocumento, String numeroDocumento, String numeroCelular, Rol rol,
@@ -68,6 +68,7 @@ public final class Usuario {
 				throw new ReglaNegocioException("ERR-USU-15");
 			}
 		}
+		validarCelular(numeroCelular);
 
 		return new Usuario(UUID.randomUUID(), nombre == null ? null : nombre.strip(), normalizarCorreo(correoElectronico),
 				contrasenaHash, tipoDocumento, numeroDocumento, numeroCelular, rol, ahora);
@@ -82,16 +83,33 @@ public final class Usuario {
 	}
 
 	/**
+	 * Política 17 (registrarse y actualizarPerfil): el celular empieza por un indicativo de la lista
+	 * admitida y, después del indicativo, tiene el formato de ese país (PAR-USU-13).
+	 *
+	 * @throws ReglaNegocioException ERR-USU-17
+	 */
+	static void validarCelular(String numeroCelular) {
+		IndicativoCelular pais = IndicativoCelular.de(numeroCelular)
+				.orElseThrow(() -> new ReglaNegocioException("ERR-USU-17", "indicativo desconocido",
+						"debe empezar por " + IndicativoCelular.indicativosAdmitidos()));
+		if (!pais.validarNumero(numeroCelular)) {
+			throw new ReglaNegocioException("ERR-USU-17", pais.getPais(), pais.getFormatoEsperado());
+		}
+	}
+
+	/**
 	 * Responsabilidad «actualizarPerfil». Las políticas 8, 10 y 12 necesitan la base de datos o la
 	 * contraseña sin cifrar y las revisa el caso de uso. La política 11 se cumple por diseño: el
 	 * método no recibe tipo ni número de documento ni rol. Recibe la contraseña ya cifrada (política 5).
 	 *
 	 * @param nuevaContrasenaHash null si el usuario no escribió una nueva contraseña (CA4)
-	 * @throws ReglaNegocioException ERR-USU-09
+	 * @throws ReglaNegocioException ERR-USU-09 o ERR-USU-17
 	 */
 	public void actualizarPerfil(Solicitante solicitante, String nombre, String correoElectronico,
 			String numeroCelular, String nuevaContrasenaHash) {
 		validarQueEsElMismoUsuario(solicitante);
+		// Se revisa aunque el celular no cambie (P5 de HU1-formato-celular)
+		validarCelular(numeroCelular);
 		this.nombre = nombre == null ? null : nombre.strip();
 		this.correoElectronico = normalizarCorreo(correoElectronico);
 		this.numeroCelular = numeroCelular;

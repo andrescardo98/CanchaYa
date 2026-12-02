@@ -103,12 +103,12 @@ class RegistroUsuarioPersistenciaTest {
 
 	private static DatosRegistro datos(String correo, String documento) {
 		return new DatosRegistro("Ana Pérez", correo, CONTRASENA, TipoDocumento.CC, documento,
-				"3001234567", Rol.JUGADOR, false);
+				"+573001234567", Rol.JUGADOR, false);
 	}
 
 	private static Usuario usuario(String correo, String documento) {
 		return Usuario.registrar("Luis Gómez", correo, new BCryptPasswordEncoder().encode(CONTRASENA),
-				TipoDocumento.CC, documento, "3007654321", Rol.JUGADOR, false, OffsetDateTime.now());
+				TipoDocumento.CC, documento, "+573007654321", Rol.JUGADOR, false, OffsetDateTime.now());
 	}
 
 }
