@@ -54,8 +54,9 @@ h1 {
   border: 1px solid var(--mat-sys-outline);
   border-radius: 14px;
 
-  // El texto de la opción en dos líneas: título y detalle
-  ::ng-deep label {
+  // Material arma la opción con un <label> que lleva el círculo y, a su lado, el texto en .mdc-label.
+  // Solo el texto va en dos líneas (título arriba, detalle abajo); el círculo queda a la izquierda.
+  ::ng-deep .mdc-label {
     display: flex;
     flex-direction: column;
     cursor: pointer;
