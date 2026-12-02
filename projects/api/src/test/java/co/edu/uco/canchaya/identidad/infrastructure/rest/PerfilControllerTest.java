@@ -249,6 +249,18 @@ class PerfilControllerTest {
 	}
 
 	@Test
+	void hu3Ca9CelularInvalidoDevuelveErrUsu17() throws Exception {
+		when(actualizarPerfil.ejecutar(any(), any())).thenThrow(new ReglaNegocioException("ERR-USU-17",
+				"indicativo desconocido", "debe empezar por +57, +58, +593, +51, +507, +52, +1, +34 o +54"));
+
+		actualizar(VALIDO.replace("+573109876543", "+3005697411"))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.errores[0].codigo").value("ERR-USU-17"))
+				.andExpect(jsonPath("$.errores[0].mensaje").value("El número de celular no es válido para indicativo "
+						+ "desconocido: debe empezar por +57, +58, +593, +51, +507, +52, +1, +34 o +54."));
+	}
+
+	@Test
 	void politica8UsuarioQueNoExisteRespondeNoEncontradoConErrUsu08() throws Exception {
 		when(actualizarPerfil.ejecutar(any(), any())).thenThrow(new ReglaNegocioException("ERR-USU-08"));
 

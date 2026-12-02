@@ -1,5 +1,7 @@
 package co.edu.uco.canchaya.identidad;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -133,6 +135,24 @@ class PerfilPuntaAPuntaTest {
 				.expectStatus().isEqualTo(422)
 				.expectBody()
 				.jsonPath("$.errores[0].codigo").isEqualTo("ERR-USU-12");
+	}
+
+	@Test
+	void hu3Ca9_unCelularSinElFormatoDeSuPais_respondeErrUsu17YNoCambiaNada() {
+		String token = tokenDe("ana.perfil@correo.com", "Clave2026", "203.0.113.8");
+		String celularAntes = jdbc.queryForObject("select numero_celular from usuario where id = ?", String.class, idAna);
+
+		actualizar(idAna, token, perfil("Ana María", "ana.perfil@correo.com", null).replace("+573109876543", "+57310987"))
+				.expectStatus().isEqualTo(422)
+				.expectBody()
+				.jsonPath("$.errores[0].codigo").isEqualTo("ERR-USU-17")
+				.jsonPath("$.errores[0].mensaje")
+				.isEqualTo("El número de celular no es válido para Colombia: 10 dígitos que empiezan por 3.");
+
+		assertThat(jdbc.queryForObject("select nombre from usuario where id = ?", String.class, idAna))
+				.isEqualTo("Ana Pérez");
+		assertThat(jdbc.queryForObject("select numero_celular from usuario where id = ?", String.class, idAna))
+				.isEqualTo(celularAntes);
 	}
 
 	@Test

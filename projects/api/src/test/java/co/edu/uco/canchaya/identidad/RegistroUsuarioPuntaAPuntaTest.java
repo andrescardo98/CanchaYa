@@ -88,6 +88,33 @@ class RegistroUsuarioPuntaAPuntaTest {
 	}
 
 	@Test
+	void ca14_celularSinElFormatoDeSuPais_respondeErrUsu17YNoGuardaNada() {
+		registrar(solicitud("ana@correo.com", "1036123456").replace("+573001234567", "+3005697411"))
+				.expectStatus().isEqualTo(422)
+				.expectBody()
+				.jsonPath("$.errores[0].codigo").isEqualTo("ERR-USU-17")
+				.jsonPath("$.errores[0].mensaje").isEqualTo("El número de celular no es válido para indicativo "
+						+ "desconocido: debe empezar por +57, +58, +593, +51, +507, +52, +1, +34 o +54.");
+
+		registrar(solicitud("ana@correo.com", "1036123456").replace("+573001234567", "+576045551234"))
+				.expectStatus().isEqualTo(422)
+				.expectBody()
+				.jsonPath("$.errores[0].mensaje")
+				.isEqualTo("El número de celular no es válido para Colombia: 10 dígitos que empiezan por 3.");
+
+		assertThat(contarUsuarios()).isZero();
+	}
+
+	@Test
+	void ca14_celularDeOtroPaisDeLaLista_seRegistra() {
+		registrar(solicitud("ana@correo.com", "1036123456").replace("+573001234567", "+34612345678"))
+				.expectStatus().isCreated();
+
+		assertThat(jdbc.queryForObject("select numero_celular from usuario where correo_electronico = ?",
+				String.class, "ana@correo.com")).isEqualTo("+34612345678");
+	}
+
+	@Test
 	void ca8_correoDisponible_cambiaDespuesDeRegistrarse() {
 		consultarCorreo("ana@correo.com")
 				.expectStatus().isOk()
