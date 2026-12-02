@@ -229,6 +229,18 @@ class UsuarioControllerTest {
 	}
 
 	@Test
+	void ca14ErrUsu17Responde422ConElPaisYSuFormato() throws Exception {
+		when(registrarUsuario.ejecutar(any()))
+				.thenThrow(new ReglaNegocioException("ERR-USU-17", "Colombia", "10 dígitos que empiezan por 3"));
+
+		registrar(VALIDO.replace("+573001234567", "+57300123"))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.errores[0].codigo").value("ERR-USU-17"))
+				.andExpect(jsonPath("$.errores[0].mensaje")
+						.value("El número de celular no es válido para Colombia: 10 dígitos que empiezan por 3."));
+	}
+
+	@Test
 	void ag10UnErrorInesperadoNoMuestraLaTraza() throws Exception {
 		when(registrarUsuario.ejecutar(any())).thenThrow(new IllegalStateException("conexión rechazada"));
 

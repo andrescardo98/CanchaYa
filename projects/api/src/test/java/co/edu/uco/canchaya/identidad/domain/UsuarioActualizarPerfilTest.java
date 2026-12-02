@@ -94,4 +94,29 @@ class UsuarioActualizarPerfilTest {
 				.isEqualTo("ERR-USU-09");
 	}
 
+	@Test
+	@DisplayName("HU3 CA9: un celular que no cumple el formato de su país da ERR-USU-17 y nada cambia (política 17)")
+	void hu3Ca9CelularInvalidoDaErrUsu17YNadaCambia() {
+		assertThatThrownBy(() -> usuario.actualizarPerfil(elMismo, "Ana María Pérez", "ana.maria@correo.com",
+				"+3005697411", HASH_NUEVO))
+				.isInstanceOfSatisfying(ReglaNegocioException.class, error -> {
+					assertThat(error.getCodigoMensaje()).isEqualTo("ERR-USU-17");
+					assertThat(error.getParametros()).containsExactly("indicativo desconocido",
+							"debe empezar por +57, +58, +593, +51, +507, +52, +1, +34 o +54");
+				});
+
+		assertThat(usuario.getNombre()).isEqualTo("Ana Pérez");
+		assertThat(usuario.getCorreoElectronico()).isEqualTo("ana@correo.com");
+		assertThat(usuario.getNumeroCelular()).isEqualTo("+573001234567");
+		assertThat(usuario.getContrasenaHash()).isEqualTo(HASH_ACTUAL);
+	}
+
+	@Test
+	@DisplayName("HU3 CA9: el error dice el formato del país del indicativo (política 17)")
+	void hu3Ca9DiceElFormatoDelPais() {
+		assertThatThrownBy(() -> usuario.actualizarPerfil(elMismo, "Ana Pérez", "ana@correo.com", "+5730012345", null))
+				.isInstanceOfSatisfying(ReglaNegocioException.class, error -> assertThat(error.getParametros())
+						.containsExactly("Colombia", "10 dígitos que empiezan por 3"));
+	}
+
 }

@@ -169,6 +169,7 @@
     "nombre": "Solo se admiten letras y espacios.",
     "correoElectronico": "Ejemplo: nombre@correo.com",
     "numeroCelular": "Escriba el indicativo y el número, solo con dígitos. Ejemplo: +573001234567",
+    "numeroCelularSinIndicativo": "Escriba solo los dígitos del número, sin el indicativo ni espacios.",
     "telefonoContacto": "Escriba el indicativo y el número, solo con dígitos. Ejemplo: +573001234567",
     "correoContacto": "Ejemplo: escenario@dominio.com",
     "precioHora": "Escriba solo números, con máximo 8 cifras enteras y 2 decimales. Ejemplo: 80000",
@@ -180,6 +181,15 @@
     "numeroDocumento.CE": "de 6 a 10 caracteres alfanuméricos",
     "numeroDocumento.TI": "10 u 11 dígitos",
     "numeroDocumento.PASAPORTE": "de 6 a 12 caracteres alfanuméricos",
-    "numeroDocumento.NIT": "9 dígitos, guion y dígito de verificación (ejemplo: 900123456-7)"
+    "numeroDocumento.NIT": "9 dígitos, guion y dígito de verificación (ejemplo: 900123456-7)",
+    "numeroCelular.CO": "10 dígitos que empiezan por 3",
+    "numeroCelular.VE": "10 dígitos que empiezan por 4",
+    "numeroCelular.EC": "9 dígitos que empiezan por 9",
+    "numeroCelular.PE": "9 dígitos que empiezan por 9",
+    "numeroCelular.PA": "8 dígitos que empiezan por 6",
+    "numeroCelular.MX": "10 dígitos",
+    "numeroCelular.US": "10 dígitos",
+    "numeroCelular.ES": "9 dígitos que empiezan por 6 o 7",
+    "numeroCelular.AR": "9 seguido de 10 dígitos"
   }
 }

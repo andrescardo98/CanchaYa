@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
+import { CodigoPais, INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO } from '../indicativos-celular';
 import { TIPOS_DOCUMENTO, TipoDocumento } from '../tipos-documento';
 import { RUTA_INICIO_SESION } from '../sesion.service';
 import { RolRegistro, UsuariosService } from '../usuarios.service';
@@ -26,6 +27,8 @@ type Campo =
   | 'numeroCelular'
   | 'autorizacionAcudiente';
 
+const POR_CODIGO = new Map(INDICATIVOS_CELULAR.map((i) => [i.codigo, i]));
+
 /**
  * P4: las reglas del dominio responden sin `campo` (ReglaNegocioException). Esta tabla solo dice junto
  * a qué campo se muestra cada mensaje; no decide nada. Un código que no está aquí va al aviso de arriba
@@ -39,12 +42,14 @@ const CAMPO_POR_CODIGO: Record<string, Campo> = {
   'ERR-USU-13': 'numeroDocumento', // CA10
   'ERR-USU-14': 'tipoDocumento', // CA12
   'ERR-USU-15': 'autorizacionAcudiente', // CA13
+  'ERR-USU-17': 'numeroCelular', // CA14 (HU1-formato-celular)
 };
 
 // Las mismas expresiones de SolicitudRegistro en el backend: aquí solo guían al usuario (AC-03.1)
 const FORMATO_NOMBRE = /^[\p{L} ]+$/u;
 const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const FORMATO_CELULAR = /^\+?[0-9]+$/;
+// El indicativo va en su selector: el campo lleva solo los dígitos del número (P2 y P3 de HU1-formato-celular)
+const FORMATO_NUMERO_CELULAR = /^[0-9]+$/;
 
 /**
  * Pantalla «Crear cuenta» (HU1). Las validaciones solo guían al usuario antes de enviar y repiten las
@@ -75,6 +80,7 @@ export class Registro {
 
   protected readonly soloTocados = soloTocados;
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
+  protected readonly indicativos = INDICATIVOS_CELULAR;
   protected readonly rutaInicioSesion = RUTA_INICIO_SESION;
 
   /** Error del backend que no va junto a un campo (P4) o ERR-GEN-07 (AG-10). */
@@ -101,9 +107,12 @@ export class Registro {
       nonNullable: true,
       validators: [Validators.required, sinSoloEspacios, longitud(5, 20)],
     }),
+    // CA14: el país del indicativo, Colombia de entrada (PAR-USU-13). Se envía unido al número
+    indicativo: new FormControl<CodigoPais>(INDICATIVO_POR_DEFECTO, { nonNullable: true }),
+    // P2 de HU1-formato-celular: la cantidad de dígitos y el primer dígito del país los decide el backend (ERR-USU-17)
     numeroCelular: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, sinSoloEspacios, formato(FORMATO_CELULAR), longitud(0, 15)],
+      validators: [Validators.required, sinSoloEspacios, formato(FORMATO_NUMERO_CELULAR)],
     }),
     // P6: no se valida aquí; si falta con TI, el backend responde ERR-USU-15
     autorizacionAcudiente: new FormControl(false, { nonNullable: true }),
@@ -112,6 +121,11 @@ export class Registro {
   /** Tipo elegido, para la ayuda del formato (P1) y la casilla del acudiente (P6). */
   protected readonly tipoDocumento = toSignal(this.formulario.controls.tipoDocumento.valueChanges, {
     initialValue: null,
+  });
+
+  /** País elegido, para la bandera del selector y la ayuda del formato (CA14). */
+  protected readonly indicativo = toSignal(this.formulario.controls.indicativo.valueChanges, {
+    initialValue: INDICATIVO_POR_DEFECTO,
   });
 
   constructor() {
@@ -158,10 +172,12 @@ export class Registro {
     }
 
     this.enviando.set(true);
-    const datos = this.formulario.getRawValue();
+    const { indicativo, numeroCelular, ...datos } = this.formulario.getRawValue();
     this.usuarios
       .registrar({
         ...datos,
+        // CA14: el backend recibe el indicativo y el número juntos, como +573001234567
+        numeroCelular: `+${POR_CODIGO.get(indicativo)!.indicativo}${numeroCelular.trim()}`,
         // Con el formulario válido, los dos ya tienen valor (Validators.required)
         rol: datos.rol as RolRegistro,
         tipoDocumento: datos.tipoDocumento as TipoDocumento,
@@ -193,7 +209,14 @@ export class Registro {
       return this.mensajes.obligatorio(campo);
     }
     if (errores['formato']) {
-      return this.mensajes.formatoInvalido(campo);
+      // P3 de HU1-formato-celular: el campo del celular lleva solo el número, sin el indicativo
+      return campo === 'numeroCelular'
+        ? this.mensajes.texto(
+            'ERR-GEN-02',
+            this.mensajes.nombreCampo('numeroCelular'),
+            this.mensajes.formatoEsperado('numeroCelularSinIndicativo'),
+          )
+        : this.mensajes.formatoInvalido(campo);
     }
     if (errores['longitud']) {
       const { minimo, maximo } = errores['longitud'] as { minimo: number; maximo: number };
@@ -222,6 +245,16 @@ export class Registro {
       }
     }
     this.aviso.set(generales.length ? generales.join(' ') : null);
+  }
+
+  /** El país elegido en el selector, con su indicativo y su bandera. */
+  protected pais(codigo: CodigoPais) {
+    return POR_CODIGO.get(codigo)!;
+  }
+
+  /** CA14: «Formato: …» del país elegido, tomado del catálogo. */
+  protected ayudaCelular(codigo: CodigoPais): string {
+    return `Formato: ${this.mensajes.formatoEsperado(`numeroCelular.${codigo}`)}`;
   }
 
   /** P1: «Formato: …» del tipo elegido, tomado del catálogo. */

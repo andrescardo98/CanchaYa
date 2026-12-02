@@ -176,4 +176,45 @@ class UsuarioTest {
 
 	}
 
+	@Nested
+	@DisplayName("CA14: formato del celular según el país (política 17)")
+	class FormatoCelular {
+
+		private static Usuario registrarConCelular(String celular) {
+			return Usuario.registrar("Ana Pérez", "ana@correo.com", HASH, TipoDocumento.CC, "1036123456", celular,
+					Rol.JUGADOR, false, AHORA);
+		}
+
+		private static void esperarErrUsu17(String celular, String pais, String formatoEsperado) {
+			assertThatThrownBy(() -> registrarConCelular(celular))
+					.isInstanceOfSatisfying(ReglaNegocioException.class, error -> {
+						assertThat(error.getCodigoMensaje()).isEqualTo("ERR-USU-17");
+						assertThat(error.getParametros()).containsExactly(pais, formatoEsperado);
+					});
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "+3005697411", "3001234567", "+49151234567" })
+		void ca14IndicativoQueNoEstaEnLaListaDiceLosAdmitidos(String celular) {
+			esperarErrUsu17(celular, "indicativo desconocido",
+					"debe empezar por +57, +58, +593, +51, +507, +52, +1, +34 o +54");
+		}
+
+		@ParameterizedTest
+		@CsvSource({
+				"+57300123, Colombia, 10 dígitos que empiezan por 3",
+				"+57, Colombia, 10 dígitos que empiezan por 3",
+				"+576045551234, Colombia, 10 dígitos que empiezan por 3",
+				"+34912345678, España, 9 dígitos que empiezan por 6 o 7" })
+		void ca14NumeroQueNoCumpleElFormatoDiceElDeSuPais(String celular, String pais, String formato) {
+			esperarErrUsu17(celular, pais, formato);
+		}
+
+		@Test
+		void aceptaUnCelularValidoDeOtroPais() {
+			assertThat(registrarConCelular("+5491123456789").getNumeroCelular()).isEqualTo("+5491123456789");
+		}
+
+	}
+
 }

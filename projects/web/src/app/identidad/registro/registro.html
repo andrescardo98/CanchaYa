@@ -88,19 +88,42 @@
       </div>
     }
 
-    <mat-form-field>
-      <mat-label>Número de celular</mat-label>
-      <input
-        matInput
-        formControlName="numeroCelular"
-        type="tel"
-        autocomplete="tel"
-        placeholder="+57"
-        [errorStateMatcher]="soloTocados"
-      />
-      <mat-hint>{{ mensajes.formatoEsperado('numeroCelular') }}</mat-hint>
-      <mat-error>{{ mensajeError('numeroCelular') }}</mat-error>
-    </mat-form-field>
+    <!-- CA14: el indicativo en su selector, con la bandera, y al lado el número sin indicativo -->
+    <div class="celular">
+      <mat-form-field class="celular__indicativo">
+        <mat-label>Indicativo</mat-label>
+        <mat-select formControlName="indicativo" panelWidth="" aria-label="Indicativo del país">
+          <mat-select-trigger>
+            <span class="pais">
+              <img class="bandera" [src]="pais(indicativo()).bandera" alt="" />
+              +{{ pais(indicativo()).indicativo }}
+            </span>
+          </mat-select-trigger>
+          @for (opcion of indicativos; track opcion.codigo) {
+            <mat-option [value]="opcion.codigo">
+              <span class="pais">
+                <img class="bandera" [src]="opcion.bandera" alt="" />
+                {{ opcion.pais }} <span class="pais__indicativo">+{{ opcion.indicativo }}</span>
+              </span>
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field class="celular__numero">
+        <mat-label>Número de celular</mat-label>
+        <input
+          matInput
+          formControlName="numeroCelular"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="tel-national"
+          [errorStateMatcher]="soloTocados"
+        />
+        <mat-hint>{{ ayudaCelular(indicativo()) }}</mat-hint>
+        <mat-error>{{ mensajeError('numeroCelular') }}</mat-error>
+      </mat-form-field>
+    </div>
 
     @if (aviso(); as texto) {
       <p class="aviso" role="alert">{{ texto }}</p>
