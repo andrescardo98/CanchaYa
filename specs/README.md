@@ -73,18 +73,13 @@ Lo que se ve relacionado pero esta HU no pide (regla 5 de «Cómo trabajar una h
 
 Propuestas y preguntas que salieron antes de especificar la HU que las necesita. Cuando se escriba su `spec.md` (en la rama de la HU), las propuestas se usan como punto de partida, las preguntas pasan a sus «Preguntas abiertas» y la fila se borra de aquí.
 
-### HU1: solo la pantalla
-
-Su backend se implementó antes de que existiera esta carpeta, así que no tienen `spec.md`. Se propone una especificación de **solo la pantalla** para cada una, con `/especificar HUnn pantalla`, y el contrato copiado del código. HU2 ya tiene la suya ([HU2-iniciar-sesion](HU2-iniciar-sesion/spec.md)); queda HU1, que al terminar el registro (CA11) lleva al usuario a la pantalla de inicio de sesión.
-
-| HU | Carpeta | Contrato (del código) | Prototipo | Pruebas de pantalla | Preguntas para su `spec.md` |
-|---|---|---|---|---|---|
-| HU1 | `specs/HU1-registrar-usuario/` | `POST /api/usuarios` y `GET /api/usuarios/correo-disponible` (públicos): `UsuarioController`, `SolicitudRegistro` (validaciones con su código), `CorreoDisponible`, `RespuestaRegistro` con EXI-USU-01; ERR-USU-01 a 03 y 12 a 15 | [01 Registro de usuario](../docs/prototipos/README.md) | CA6 y CA7 (validar al salir del campo, con `MensajesService`), CA8 (correo repetido al salir del campo, con `correo-disponible`), CA2, CA9, CA10, CA12 y CA13 (mensajes junto al campo), CA1 y CA11 (EXI-USU-01 y paso a iniciar sesión) | De dónde toma la pantalla el `{formatoEsperado}` de ERR-USU-13 y la ayuda «Formato: de 6 a 10 dígitos» de cada tipo de documento: hoy está fijo en el enum `TipoDocumento` del dominio de identidad y no llega a `catalogo-mensajes.json`. El prototipo no muestra la declaración de autorización para TI (CA13): ¿aparece solo cuando se elige TI? La ayuda del celular del prototipo («+57 300 123 4567», con espacios) no coincide con `formato.numeroCelular` ni con la validación del backend, que no admite espacios. De dónde sale la lista de tipos de documento (fija en la pantalla o desde el backend). Además, al crear la ruta de registro se agrega el enlace «¿No tiene cuenta? Regístrese» de la pantalla de inicio de sesión (HU2, P3). |
+Ninguna por ahora.
 
 ## Estado de las especificaciones
 
 | HU | Especificación | Estado |
 |---|---|---|
+| HU1 | [HU1-registrar-usuario](HU1-registrar-usuario/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU2 | [HU2-iniciar-sesion](HU2-iniciar-sesion/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU8 | [HU8-modificar-escenario](HU8-modificar-escenario/spec.md) | Implementada |
 | HU9 | [HU9-modificar-cancha](HU9-modificar-cancha/spec.md) | Implementada |

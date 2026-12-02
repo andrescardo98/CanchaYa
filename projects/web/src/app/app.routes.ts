@@ -9,6 +9,10 @@ export const routes: Routes = [
     path: 'iniciar-sesion', // HU2
     loadComponent: () => import('./identidad/inicio-sesion/inicio-sesion').then((m) => m.InicioSesion),
   },
+  {
+    path: 'registro', // HU1
+    loadComponent: () => import('./identidad/registro/registro').then((m) => m.Registro),
+  },
   { path: 'canchas', component: PaginaPendiente }, // HU18: buscar canchas no exige sesión
   { path: 'mis-escenarios', component: PaginaPendiente, canActivate: [sesionGuard] },
   { path: 'administracion', component: PaginaPendiente, canActivate: [sesionGuard] }, // HU13

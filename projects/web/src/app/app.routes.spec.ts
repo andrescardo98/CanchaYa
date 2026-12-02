@@ -18,9 +18,11 @@ describe('rutas', () => {
     expect(ruta('/administracion')?.canActivate).toContain(sesionGuard);
   });
 
-  it('AG-11: /canchas e /iniciar-sesion no exigen sesión', () => {
+  it('AG-11: /canchas, /iniciar-sesion y /registro no exigen sesión', () => {
     expect(ruta('/canchas')?.canActivate).toBeUndefined();
-    expect(ruta('/iniciar-sesion')).toBeDefined();
-    expect(ruta('/iniciar-sesion')?.canActivate).toBeUndefined();
+    for (const url of ['/iniciar-sesion', '/registro']) {
+      expect(ruta(url), url).toBeDefined();
+      expect(ruta(url)?.canActivate, url).toBeUndefined();
+    }
   });
 });

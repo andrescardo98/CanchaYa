@@ -1,0 +1,144 @@
+// Primero el celular (AG-21): la tarjeta ocupa el ancho y todo va en una columna. En el computador
+// queda centrada con un ancho máximo, con los dos roles en una fila y el tipo y el número de
+// documento en otra, como en el prototipo «01 Registro de usuario».
+.registro {
+  max-width: 610px;
+  margin: 0 auto;
+  padding-top: 16px;
+}
+
+h1 {
+  margin: 0 0 8px;
+}
+
+.apoyo {
+  margin: 0 0 24px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+// --- Rol: dos tarjetas de opción ------------------------------------------------------------
+.rol {
+  margin: 0 0 16px;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font: var(--mat-sys-body-medium);
+    font-weight: 500;
+  }
+}
+
+.obligatorio {
+  color: var(--mat-sys-error);
+}
+
+.opciones-rol {
+  display: grid;
+  gap: 12px;
+}
+
+.opcion-rol {
+  padding: 8px 12px 8px 4px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 14px;
+
+  // Material arma la opción con un <label> que lleva el círculo y, a su lado, el texto en .mdc-label.
+  // Solo el texto va en dos líneas (título arriba, detalle abajo); el círculo queda a la izquierda.
+  ::ng-deep .mdc-label {
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+  }
+
+  &.mat-mdc-radio-checked {
+    border-color: var(--mat-sys-primary);
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+  }
+}
+
+.opcion-rol__titulo {
+  font: var(--mat-sys-body-large);
+}
+
+.opcion-rol__detalle {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// --- Documento y declaración del acudiente --------------------------------------------------
+.documento {
+  display: flex;
+  flex-direction: column;
+}
+
+.acudiente {
+  margin: -4px 0 16px;
+}
+
+mat-error {
+  font: var(--mat-sys-body-small);
+}
+
+// Error del backend que no va junto a un campo (P4) o ERR-GEN-07 (AG-10), como en el inicio de sesión
+.aviso {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-body-medium);
+}
+
+button {
+  width: 100%;
+  margin-top: 8px;
+}
+
+@media (min-width: 600px) {
+  .opciones-rol {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .documento {
+    flex-direction: row;
+    gap: 16px;
+  }
+
+  .documento__tipo {
+    flex: 1;
+  }
+
+  .documento__numero {
+    flex: 2;
+  }
+}
+
+// Enlace a la otra pantalla, centrado debajo del botón
+.otra-pantalla {
+  margin: 16px 0 0;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+
+  a {
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+}

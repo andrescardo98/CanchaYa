@@ -78,6 +78,17 @@ describe('InicioSesion', () => {
     harness.detectChanges();
   }
 
+  it('P3: el enlace «Regístrese» lleva a la pantalla de registro (HU1)', async () => {
+    await abrir();
+    const enlace = [...pagina.querySelectorAll('a')].find((a) => a.textContent?.includes('Regístrese'))!;
+    expect(enlace.closest('p')?.textContent?.trim()).toBe('¿No tiene cuenta? Regístrese');
+
+    enlace.click();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/registro');
+  });
+
   it('AG-13: la contraseña va en un campo oculto', async () => {
     await abrir();
     expect(campo('contrasena').type).toBe('password');

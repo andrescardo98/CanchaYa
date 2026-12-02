@@ -1,0 +1,113 @@
+<section class="registro">
+  <h1>Crear cuenta</h1>
+  <p class="apoyo">
+    Regístrese como jugador para reservar, o como administrador de cancha para publicar su escenario.
+  </p>
+
+  <form class="tarjeta" [formGroup]="formulario" (ngSubmit)="crearCuenta()" novalidate>
+    <fieldset class="rol">
+      <legend>¿Cómo usará CanchaYa? <span class="obligatorio" aria-hidden="true">*</span></legend>
+      <mat-radio-group class="opciones-rol" formControlName="rol" aria-required="true">
+        <mat-radio-button class="opcion-rol" value="JUGADOR">
+          <span class="opcion-rol__titulo">Jugador</span>
+          <span class="opcion-rol__detalle">Busco y reservo canchas</span>
+        </mat-radio-button>
+        <mat-radio-button class="opcion-rol" value="ADMINISTRADOR_CANCHA">
+          <span class="opcion-rol__titulo">Administrador de cancha</span>
+          <span class="opcion-rol__detalle">Publico mi escenario</span>
+        </mat-radio-button>
+      </mat-radio-group>
+      @if (formulario.controls.rol.invalid && formulario.controls.rol.touched) {
+        <mat-error>{{ mensajeError('rol') }}</mat-error>
+      }
+    </fieldset>
+
+    <mat-form-field>
+      <mat-label>Nombre completo</mat-label>
+      <input matInput formControlName="nombre" autocomplete="name" [errorStateMatcher]="soloTocados" />
+      <mat-error>{{ mensajeError('nombre') }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Correo electrónico</mat-label>
+      <input
+        matInput
+        formControlName="correoElectronico"
+        type="email"
+        autocomplete="email"
+        [errorStateMatcher]="soloTocados"
+        (blur)="verificarCorreo()"
+      />
+      <mat-hint>Con este correo iniciará sesión y recibirá las confirmaciones.</mat-hint>
+      <mat-error>{{ mensajeError('correoElectronico') }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Contraseña</mat-label>
+      <input
+        matInput
+        formControlName="contrasena"
+        type="password"
+        autocomplete="new-password"
+        [errorStateMatcher]="soloTocados"
+      />
+      <mat-hint>{{ mensajes.texto('ERR-USU-12') }}</mat-hint>
+      <mat-error>{{ mensajeError('contrasena') }}</mat-error>
+    </mat-form-field>
+
+    <div class="documento">
+      <mat-form-field class="documento__tipo">
+        <mat-label>Tipo de documento</mat-label>
+        <mat-select formControlName="tipoDocumento" [errorStateMatcher]="soloTocados">
+          @for (tipo of tiposDocumento; track tipo.codigo) {
+            <mat-option [value]="tipo.codigo">{{ tipo.nombre }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ mensajeError('tipoDocumento') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field class="documento__numero">
+        <mat-label>Número de documento</mat-label>
+        <input matInput formControlName="numeroDocumento" [errorStateMatcher]="soloTocados" />
+        @if (tipoDocumento(); as tipo) {
+          <mat-hint>{{ ayudaDocumento(tipo) }}</mat-hint>
+        }
+        <mat-error>{{ mensajeError('numeroDocumento') }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    @if (tipoDocumento() === 'TI') {
+      <div class="acudiente">
+        <mat-checkbox formControlName="autorizacionAcudiente">
+          Declaro que cuento con la autorización de mi padre, madre o acudiente para registrarme.
+        </mat-checkbox>
+        <!-- CA13: ERR-USU-15 tal como llega; se quita al marcar la casilla -->
+        @if (formulario.controls.autorizacionAcudiente.invalid) {
+          <mat-error>{{ mensajeError('autorizacionAcudiente') }}</mat-error>
+        }
+      </div>
+    }
+
+    <mat-form-field>
+      <mat-label>Número de celular</mat-label>
+      <input
+        matInput
+        formControlName="numeroCelular"
+        type="tel"
+        autocomplete="tel"
+        placeholder="+57"
+        [errorStateMatcher]="soloTocados"
+      />
+      <mat-hint>{{ mensajes.formatoEsperado('numeroCelular') }}</mat-hint>
+      <mat-error>{{ mensajeError('numeroCelular') }}</mat-error>
+    </mat-form-field>
+
+    @if (aviso(); as texto) {
+      <p class="aviso" role="alert">{{ texto }}</p>
+    }
+
+    <button mat-flat-button type="submit" [disabled]="enviando()">Crear cuenta</button>
+
+    <p class="otra-pantalla">¿Ya tiene cuenta? <a [routerLink]="rutaInicioSesion">Inicie sesión</a></p>
+  </form>
+</section>
