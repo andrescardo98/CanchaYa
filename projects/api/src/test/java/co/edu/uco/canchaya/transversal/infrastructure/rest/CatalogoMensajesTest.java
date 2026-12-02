@@ -17,7 +17,8 @@ class CatalogoMensajesTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "EXI-USU-01", "ERR-GEN-01", "ERR-GEN-02", "ERR-GEN-03", "ERR-GEN-04", "ERR-GEN-07",
-			"ERR-USU-01", "ERR-USU-02", "ERR-USU-03", "ERR-USU-12", "ERR-USU-13", "ERR-USU-14", "ERR-USU-15" })
+			"ERR-USU-01", "ERR-USU-02", "ERR-USU-03", "ERR-USU-12", "ERR-USU-13", "ERR-USU-14", "ERR-USU-15",
+			"ERR-USU-17" })
 	void tieneTodosLosCodigosQueCitaLaHu1(String codigo) {
 		assertThat(catalogo.texto(codigo)).isNotBlank();
 	}
@@ -29,7 +30,8 @@ class CatalogoMensajesTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "EXI-USU-02", "ERR-USU-08", "ERR-USU-09", "ERR-USU-10", "ERR-USU-11" })
+	@ValueSource(strings = { "EXI-USU-02", "ERR-USU-08", "ERR-USU-09", "ERR-USU-10", "ERR-USU-11",
+			"ERR-USU-17" })
 	void tieneLosCodigosNuevosQueCitaLaHu3(String codigo) {
 		assertThat(catalogo.texto(codigo)).isNotBlank();
 	}
@@ -56,6 +58,12 @@ class CatalogoMensajesTest {
 	@ValueSource(strings = { "INF-ESC-01", "INF-ESC-03", "ERR-HOR-10", "ERR-GEN-04" })
 	void tieneLosCodigosQueCitaLaHu18(String codigo) {
 		assertThat(catalogo.texto(codigo)).isNotBlank();
+	}
+
+	@Test
+	void hu1Ca14ArmaErrUsu17ConElPaisYSuFormato() {
+		assertThat(catalogo.texto("ERR-USU-17", List.of("Colombia", "10 dígitos que empiezan por 3")))
+				.isEqualTo("El número de celular no es válido para Colombia: 10 dígitos que empiezan por 3.");
 	}
 
 	@Test
