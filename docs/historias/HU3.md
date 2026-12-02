@@ -15,10 +15,10 @@
 
 ## Conversación historia
 
-- **Requisito de información:** Modelo de dominio enriquecido, hoja Usuario: atributos y responsabilidad actualizarPerfil (políticas 5, 8, 9, 10, 11 y 12).
+- **Requisito de información:** Modelo de dominio enriquecido, hoja Usuario: atributos y responsabilidad actualizarPerfil (políticas 5, 8, 9, 10, 11, 12 y 17).
 - **Prototipo:** Prototipo «Mi perfil»: Prototipos/Celular y Prototipos/Computador, archivo «03 Mi perfil.png» (1.1.9.5 Artefactos apoyo).
-- **Catálogo de mensajes:** Catálogo de mensajes - CanchaYa.xlsx (1.1.9.5 Artefactos apoyo), hoja «Mensajes». Códigos usados en esta HU: EXI-USU-02, ERR-GEN-01, ERR-GEN-02, ERR-GEN-03, ERR-GEN-04, ERR-USU-09, ERR-USU-10, ERR-USU-11, ERR-USU-12.
-- **Catálogo de parámetros:** Catálogo de parámetros - CanchaYa.xlsx (1.1.9.5 Artefactos apoyo). Parámetros usados en esta HU: PAR-USU-01 (longitud mínima de la contraseña), PAR-USU-02 (composición de la contraseña).
+- **Catálogo de mensajes:** Catálogo de mensajes - CanchaYa.xlsx (1.1.9.5 Artefactos apoyo), hoja «Mensajes». Códigos usados en esta HU: EXI-USU-02, ERR-GEN-01, ERR-GEN-02, ERR-GEN-03, ERR-GEN-04, ERR-USU-09, ERR-USU-10, ERR-USU-11, ERR-USU-12, ERR-USU-17.
+- **Catálogo de parámetros:** Catálogo de parámetros - CanchaYa.xlsx (1.1.9.5 Artefactos apoyo). Parámetros usados en esta HU: PAR-USU-01 (longitud mínima de la contraseña), PAR-USU-02 (composición de la contraseña), PAR-USU-13 (indicativos admitidos y formato del celular).
 - **Restricciones de diseño:** La nueva contraseña se guarda solo como hash bcrypt; el usuario se toma del token de acceso, no de un dato que envíe el cliente.
 - Se pueden modificar nombre, número de celular, correo electrónico y contraseña. El tipo y número de documento y el rol se muestran como solo lectura.
 - Si el campo de nueva contraseña se deja vacío, se conserva la contraseña actual.
@@ -40,3 +40,4 @@
 | CA6 | Dado que se recibe una solicitud para actualizar un perfil, cuando el usuario autenticado sea distinto al usuario que se quiere modificar, entonces no se persisten los cambios y se muestra el mensaje de error (ERR-USU-09), indicando que no tiene permiso para modificar el perfil de otro usuario. |
 | CA7 | Dado que un usuario registrado quiere actualizar su perfil, cuando haya ingresado información en un campo determinado del formulario de forma incorrecta, incumpliendo alguna de las reglas especificadas en el requisito de información, y pierda el foco de este, entonces se aplica la validación respectiva y se muestra junto al campo el mensaje de error correspondiente (Problemas de obligatoriedad: ERR-GEN-01, Problemas de formato: ERR-GEN-02, Problemas de longitud: ERR-GEN-03, Problemas de rango: ERR-GEN-04), indicando cuál fue el problema presentado y cómo puede remediarlo. |
 | CA8 | Dado que un usuario registrado quiere cambiar su contraseña, cuando escriba una nueva contraseña de menos de 8 caracteres o que no tenga al menos una letra y un número, y ejecute la acción definida para guardar, entonces no se persisten los cambios y se muestra el mensaje de error (ERR-USU-12), indicando que la contraseña debe tener mínimo 8 caracteres, con al menos una letra y un número. |
+| CA9 | Dado que un usuario registrado quiere actualizar su perfil, cuando cambie su número de celular por uno que no tenga un indicativo de la lista admitida (Colombia, Venezuela, Ecuador, Perú, Panamá, México, Estados Unidos, España o Argentina) o que no cumpla el formato del país de su indicativo, y ejecute la acción definida para guardar, entonces no se persisten los cambios y se muestra el mensaje de error (ERR-USU-17), indicando el formato esperado del número de celular. |
