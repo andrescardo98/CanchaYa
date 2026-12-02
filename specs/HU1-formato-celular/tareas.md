@@ -6,5 +6,5 @@
 - [x] T2 · Catálogo · ERR-USU-17, `formato.numeroCelular.<ISO>` y `formato.numeroCelularSinIndicativo` en `catalogo-mensajes.properties`, `FormatoCelularCatalogoTest` y `catalogo-mensajes.json` regenerado (P1, P3)
 - [x] T3 · REST · 422 con el texto de ERR-USU-17 en el registro y en el perfil: `UsuarioControllerTest`, `PerfilControllerTest` y `RegistroUsuarioPuntaAPuntaTest` (HU1 CA14, HU3 CA9)
 - [x] T4 · Pantalla · `identidad/indicativos-celular.ts` y las 9 banderas en `public/banderas/` con su `LICENSE`, con `indicativos-celular.spec.ts` (P4)
-- [ ] T5 · Pantalla · El celular del registro con el selector de indicativo, la ayuda por país, el envío de `+indicativo+número` y ERR-USU-17 junto al número (HU1 CA7, CA14)
+- [x] T5 · Pantalla · El celular del registro con el selector de indicativo, la ayuda por país, el envío de `+indicativo+número` y ERR-USU-17 junto al número (HU1 CA7, CA14)
 - [ ] T6 · Verificación · `./mvnw verify`, `npx ng lint`, `npx ng test --watch=false` y `npx ng build`; nota en P5 de [HU1-registrar-usuario](../HU1-registrar-usuario/spec.md); estado en **Implementada** y `/pull-request`

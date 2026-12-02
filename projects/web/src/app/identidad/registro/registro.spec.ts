@@ -76,8 +76,12 @@ describe('Registro', () => {
     harness.detectChanges();
   }
 
+  function selector(nombre: string) {
+    return material.getHarness(MatSelectHarness.with({ selector: `[formcontrolname="${nombre}"]` }));
+  }
+
   async function elegirTipo(nombre: string) {
-    const selector = await material.getHarness(MatSelectHarness);
+    const selector = await material.getHarness(MatSelectHarness.with({ selector: '[formcontrolname="tipoDocumento"]' }));
     await selector.open();
     await selector.clickOptions({ text: nombre });
     harness.detectChanges();
@@ -95,7 +99,23 @@ describe('Registro', () => {
     escribir('contrasena', 'Clave123');
     await elegirTipo('Cédula de ciudadanía (CC)');
     escribir('numeroDocumento', '1036123456');
-    escribir('numeroCelular', '+573001234567');
+    escribir('numeroCelular', '3001234567');
+  }
+
+  async function elegirIndicativo(pais: RegExp) {
+    const indicativo = await selector('indicativo');
+    await indicativo.open();
+    await indicativo.clickOptions({ text: pais });
+    harness.detectChanges();
+  }
+
+  /** ERR-GEN-02 del número sin indicativo (P3 de HU1-formato-celular). */
+  function formatoCelularSinIndicativo(): string {
+    return mensajes.texto(
+      'ERR-GEN-02',
+      mensajes.nombreCampo('numeroCelular'),
+      mensajes.formatoEsperado('numeroCelularSinIndicativo'),
+    );
   }
 
   function enviar() {
@@ -152,7 +172,7 @@ describe('Registro', () => {
       ['correoElectronico', 'santiago@correo.com'],
       ['contrasena', 'Clave123'],
       ['numeroDocumento', '1036123456'],
-      ['numeroCelular', '+573001234567'],
+      ['numeroCelular', '3001234567'],
     ];
 
     for (const [nombre, valor] of correctos) {
@@ -181,8 +201,8 @@ describe('Registro', () => {
     });
 
     it('CA7: sin tipo de documento muestra ERR-GEN-01 al salir del selector', async () => {
-      const selector = await material.getHarness(MatSelectHarness);
-      await selector.blur();
+      const tipo = await selector('tipoDocumento');
+      await tipo.blur();
       harness.detectChanges();
       expect(error('tipoDocumento')).toBe(mensajes.obligatorio('tipoDocumento'));
     });
@@ -212,14 +232,16 @@ describe('Registro', () => {
       expect(error('numeroDocumento')).toBe(mensajes.longitud('numeroDocumento', 5, 20));
     });
 
-    it('CA7: un celular con espacios muestra ERR-GEN-02 (P5)', () => {
-      escribir('numeroCelular', '+57 300 123 4567');
-      expect(error('numeroCelular')).toBe(mensajes.formatoInvalido('numeroCelular'));
+    it('CA7: un celular con espacios, con + o con letras muestra ERR-GEN-02 con el formato sin indicativo (P3)', () => {
+      for (const valor of ['300 123 4567', '+573001234567', '300abc']) {
+        escribir('numeroCelular', valor);
+        expect(error('numeroCelular'), valor).toBe(formatoCelularSinIndicativo());
+      }
     });
 
-    it('CA7: un celular de más de 15 caracteres muestra ERR-GEN-03 sin mínimo', () => {
-      escribir('numeroCelular', '+57300123456789012');
-      expect(error('numeroCelular')).toBe(mensajes.longitud('numeroCelular', 0, 15));
+    it('CA14: la cantidad de dígitos según el país no se valida aquí: la decide el backend (P2)', () => {
+      escribir('numeroCelular', '30012');
+      expect(error('numeroCelular')).toBeUndefined();
     });
 
     it('CA7: un campo que no se ha tocado no muestra mensaje (AG-02)', () => {
@@ -294,10 +316,33 @@ describe('Registro', () => {
       expect(ayuda('contrasena')).toBe(mensajes.texto('ERR-USU-12'));
     });
 
-    it('P5: el celular muestra +57 como texto de muestra, no como valor, y la ayuda del catálogo', () => {
-      expect(campo('numeroCelular').placeholder).toBe('+57');
-      expect(campo('numeroCelular').value).toBe('');
-      expect(ayuda('numeroCelular')).toBe(mensajes.formatoEsperado('numeroCelular'));
+    it('CA14: el selector ofrece los nueve países de PAR-USU-13, con su bandera, y Colombia elegida', async () => {
+      const indicativo = await selector('indicativo');
+      expect(await indicativo.getValueText()).toBe('+57');
+      expect(caja('indicativo').querySelector('img')?.getAttribute('src')).toBe('banderas/co.svg');
+
+      await indicativo.open();
+      const opciones = await indicativo.getOptions();
+      expect(await Promise.all(opciones.map((o) => o.getText()))).toEqual([
+        'Colombia +57',
+        'Venezuela +58',
+        'Ecuador +593',
+        'Perú +51',
+        'Panamá +507',
+        'México +52',
+        'Estados Unidos +1',
+        'España +34',
+        'Argentina +54',
+      ]);
+    });
+
+    it('CA14: la ayuda del número es el formato del país elegido, tomado del catálogo', async () => {
+      expect(campo('numeroCelular').placeholder).toBe('');
+      expect(ayuda('numeroCelular')).toBe(`Formato: ${mensajes.formatoEsperado('numeroCelular.CO')}`);
+
+      await elegirIndicativo(/España/);
+      expect(ayuda('numeroCelular')).toBe(`Formato: ${mensajes.formatoEsperado('numeroCelular.ES')}`);
+      expect(caja('indicativo').querySelector('img')?.getAttribute('src')).toBe('banderas/es.svg');
     });
 
     it('P1: el número de documento muestra el formato del tipo elegido', async () => {
@@ -362,6 +407,19 @@ describe('Registro', () => {
       // CA11: la cuenta queda lista para iniciar sesión, sin verificar el correo
       expect(TestBed.inject(Router).url).toBe('/iniciar-sesion');
       expect(harness.routeNativeElement!.querySelector('[role="status"]')?.textContent?.trim()).toBe(CUENTA_CREADA);
+    });
+
+    it('CA14: envía el indicativo elegido unido al número, sin espacios', async () => {
+      await llenar();
+      await elegirIndicativo(/Argentina/);
+      escribir('numeroCelular', ' 91123456789 ');
+      enviar();
+
+      const peticion = backend.expectOne(URL_USUARIOS);
+      expect(peticion.request.body).toMatchObject({ numeroCelular: '+5491123456789' });
+      expect(peticion.request.body).not.toHaveProperty('indicativo');
+      peticion.flush({ codigo: 'EXI-USU-01', mensaje: CUENTA_CREADA }, { status: 201, statusText: 'Created' });
+      await harness.fixture.whenStable();
     });
 
     it('CA1: envía el rol elegido', async () => {
@@ -431,6 +489,7 @@ describe('Registro', () => {
       ['CA9', 'ERR-USU-12', 'contrasena'],
       ['CA10', 'ERR-USU-13', 'numeroDocumento'],
       ['CA12', 'ERR-USU-14', 'tipoDocumento'],
+      ['CA14', 'ERR-USU-17', 'numeroCelular'],
     ];
     for (const [criterio, codigo, nombre] of casos) {
       it(`${criterio}: ${codigo} va junto a ${nombre}, tal como llega`, async () => {

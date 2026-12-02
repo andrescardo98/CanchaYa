@@ -91,6 +91,41 @@ mat-error {
   font: var(--mat-sys-body-small);
 }
 
+// --- Celular: indicativo y número en la misma fila, también en el celular (AG-21) -----------
+// El selector ocupa lo justo para la bandera y el indicativo; el número toma el resto.
+.celular {
+  display: flex;
+  gap: 12px;
+}
+
+.celular__indicativo {
+  flex: none;
+  width: 116px;
+}
+
+.celular__numero {
+  flex: 1;
+  min-width: 0;
+}
+
+.pais {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pais__indicativo {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Proporción 4:3 de los SVG de flag-icons, con un borde fino para que el blanco no se pierda en el fondo
+.bandera {
+  width: 24px;
+  height: 18px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--mat-sys-outline-variant);
+}
+
 // Error del backend que no va junto a un campo (P4) o ERR-GEN-07 (AG-10), como en el inicio de sesión
 .aviso {
   margin: 0 0 16px;
