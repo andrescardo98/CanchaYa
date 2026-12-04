@@ -13,6 +13,11 @@ export const routes: Routes = [
     path: 'registro', // HU1
     loadComponent: () => import('./identidad/registro/registro').then((m) => m.Registro),
   },
+  {
+    path: 'mi-perfil', // HU3: el enlace va en el menú de usuario de HU4 (P3)
+    loadComponent: () => import('./identidad/perfil/perfil').then((m) => m.Perfil),
+    canActivate: [sesionGuard],
+  },
   { path: 'canchas', component: PaginaPendiente }, // HU18: buscar canchas no exige sesión
   { path: 'mis-escenarios', component: PaginaPendiente, canActivate: [sesionGuard] },
   { path: 'administracion', component: PaginaPendiente, canActivate: [sesionGuard] }, // HU13
