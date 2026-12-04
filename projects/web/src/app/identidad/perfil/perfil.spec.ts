@@ -247,4 +247,195 @@ describe('Perfil', () => {
       expect(error('nuevaContrasena')).toBeUndefined();
     });
   });
+
+  describe('Guardar cambios', () => {
+    const ACTUALIZADO = 'Su perfil se actualizó correctamente.';
+
+    beforeEach(async () => cargar());
+
+    function guardar() {
+      pagina.querySelector('form')!.dispatchEvent(new Event('submit'));
+      harness.detectChanges();
+    }
+
+    function peticionGuardar() {
+      return backend.expectOne((p) => p.method === 'PUT' && p.url === URL_PERFIL);
+    }
+
+    async function responder(cuerpo: object) {
+      peticionGuardar().flush(cuerpo);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    }
+
+    async function responderError(status: number, errores: { codigo: string; campo?: string; mensaje: string }[]) {
+      peticionGuardar().flush({ errores }, { status, statusText: 'Error' });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    }
+
+    function exito(): string | undefined {
+      return pagina.querySelector('[role="status"]')?.textContent?.trim();
+    }
+
+    function boton(): HTMLButtonElement {
+      return pagina.querySelector('button[type="submit"]')!;
+    }
+
+    it('CA1: envía los datos del formulario y muestra EXI-USU-02 con los datos que respondió el backend', async () => {
+      escribir('nombre', 'Santiago Ramírez Gómez');
+      guardar();
+
+      const peticion = peticionGuardar();
+      expect(peticion.request.body).toEqual({
+        nombre: 'Santiago Ramírez Gómez',
+        correoElectronico: 'santiago.ramirez@correo.com',
+        numeroCelular: '+573004567812',
+      });
+      // El backend responde lo que quedó guardado (por ejemplo, el correo en minúscula): eso es lo que se muestra
+      peticion.flush({
+        codigo: 'EXI-USU-02',
+        mensaje: ACTUALIZADO,
+        perfil: { ...PERFIL, nombre: 'Santiago Ramírez Gómez', correoElectronico: 'guardado@correo.com' },
+      });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(exito()).toBe(ACTUALIZADO);
+      expect(campo('nombre').value).toBe('Santiago Ramírez Gómez');
+      expect(campo('correoElectronico').value).toBe('guardado@correo.com');
+      expect(aviso()).toBeUndefined();
+    });
+
+    it('CA1: mientras espera la respuesta el botón queda deshabilitado, y el mensaje de éxito se quita al volver a guardar', async () => {
+      guardar();
+      expect(boton().disabled).toBe(true);
+      await responder({ codigo: 'EXI-USU-02', mensaje: ACTUALIZADO, perfil: PERFIL });
+      expect(boton().disabled).toBe(false);
+
+      guardar();
+      expect(exito()).toBeUndefined();
+      await responder({ codigo: 'EXI-USU-02', mensaje: ACTUALIZADO, perfil: PERFIL });
+    });
+
+    it('CA2: con errores no envía nada y muestra todos los mensajes (AG-03)', () => {
+      escribir('nombre', '');
+      campo('numeroCelular').value = '';
+      campo('numeroCelular').dispatchEvent(new Event('input'));
+      guardar();
+
+      backend.expectNone((p) => p.method === 'PUT');
+      expect(error('nombre')).toBe(mensajes.obligatorio('nombre'));
+      expect(error('numeroCelular')).toBe(mensajes.obligatorio('numeroCelular'));
+    });
+
+    it('CA2: muestra junto a su campo los errores del backend', async () => {
+      guardar();
+      await responderError(400, [
+        { codigo: 'ERR-GEN-02', campo: 'nombre', mensaje: 'texto del backend para el nombre' },
+        { codigo: 'ERR-GEN-03', campo: 'numeroCelular', mensaje: 'texto del backend para el celular' },
+      ]);
+
+      expect(error('nombre')).toBe('texto del backend para el nombre');
+      expect(error('numeroCelular')).toBe('texto del backend para el celular');
+    });
+
+    it('CA3: ERR-USU-10 va junto al correo, se conservan los datos y se borra la nueva contraseña (AG-04)', async () => {
+      const otroCorreo = 'Ya existe otra cuenta registrada con este correo electrónico.';
+      escribir('correoElectronico', 'carolina@correo.com');
+      escribir('nuevaContrasena', 'Clave2026');
+      guardar();
+      await responderError(422, [{ codigo: 'ERR-USU-10', mensaje: otroCorreo }]);
+
+      expect(error('correoElectronico')).toBe(otroCorreo);
+      expect(campo('correoElectronico').value).toBe('carolina@correo.com');
+      expect(campo('nuevaContrasena').value).toBe('');
+      expect(exito()).toBeUndefined();
+    });
+
+    it('CA4: con la nueva contraseña vacía no envía nuevaContrasena; con algo escrito la envía tal cual', async () => {
+      guardar();
+      expect(peticionGuardar().request.body).not.toHaveProperty('nuevaContrasena');
+      await harness.fixture.whenStable();
+
+      escribir('nuevaContrasena', ' Clave2026 ');
+      guardar();
+      const peticion = peticionGuardar();
+      expect(peticion.request.body).toMatchObject({ nuevaContrasena: ' Clave2026 ' });
+      peticion.flush({ codigo: 'EXI-USU-02', mensaje: ACTUALIZADO, perfil: PERFIL });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      // Después de guardar, la nueva contraseña vuelve a quedar vacía
+      expect(campo('nuevaContrasena').value).toBe('');
+    });
+
+    it('CA5: no envía el documento ni el rol, y ERR-USU-11 se muestra en el aviso', async () => {
+      const noModificables = 'El tipo de documento, el número de documento y el rol no se pueden modificar.';
+      guardar();
+      const peticion = peticionGuardar();
+      for (const nombre of ['tipoDocumento', 'numeroDocumento', 'rol']) {
+        expect(peticion.request.body).not.toHaveProperty(nombre);
+      }
+      peticion.flush({ errores: [{ codigo: 'ERR-USU-11', mensaje: noModificables }] }, { status: 422, statusText: 'Error' });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(aviso()).toBe(noModificables);
+    });
+
+    it('CA6: un 403 al guardar muestra ERR-USU-09 en el aviso', async () => {
+      guardar();
+      await responderError(403, [{ codigo: 'ERR-USU-09', mensaje: SIN_PERMISO }]);
+
+      expect(aviso()).toBe(SIN_PERMISO);
+    });
+
+    it('CA8: ERR-USU-12 va junto a la nueva contraseña', async () => {
+      escribir('nuevaContrasena', 'corta');
+      guardar();
+      await responderError(422, [{ codigo: 'ERR-USU-12', mensaje: mensajes.texto('ERR-USU-12') }]);
+
+      expect(error('nuevaContrasena')).toBe(mensajes.texto('ERR-USU-12'));
+      expect(campo('nuevaContrasena').value).toBe('');
+    });
+
+    it('CA9: el selector ofrece los indicativos admitidos y se envía el indicativo elegido con el número', async () => {
+      const indicativo = await material.getHarness(
+        MatSelectHarness.with({ selector: '[formcontrolname="indicativo"]' }),
+      );
+      await indicativo.open();
+      const opciones = await indicativo.getOptions();
+      expect(opciones).toHaveLength(9);
+      await indicativo.clickOptions({ text: /Ecuador/ });
+      escribir('numeroCelular', '991234567');
+      guardar();
+
+      const peticion = peticionGuardar();
+      expect(peticion.request.body).toMatchObject({ numeroCelular: '+593991234567' });
+      peticion.flush({ codigo: 'EXI-USU-02', mensaje: ACTUALIZADO, perfil: PERFIL });
+      await harness.fixture.whenStable();
+    });
+
+    it('CA9: ERR-USU-17 va junto al número de celular', async () => {
+      const formatoCelular = 'El número de celular no es válido para Colombia: 10 dígitos que empiezan por 3.';
+      escribir('numeroCelular', '300123');
+      guardar();
+      await responderError(422, [{ codigo: 'ERR-USU-17', mensaje: formatoCelular }]);
+
+      expect(error('numeroCelular')).toBe(formatoCelular);
+    });
+
+    it('AG-10: sin RespuestaError muestra ERR-GEN-07 y se conservan los datos', async () => {
+      escribir('nombre', 'Santiago Ramírez Gómez');
+      guardar();
+      peticionGuardar().flush(null, { status: 0, statusText: 'Unknown Error' });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(aviso()).toBe(mensajes.texto('ERR-GEN-07'));
+      expect(campo('nombre').value).toBe('Santiago Ramírez Gómez');
+      expect(boton().disabled).toBe(false);
+    });
+  });
 });

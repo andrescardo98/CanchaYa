@@ -9,12 +9,30 @@ import { MatSelectModule } from '@angular/material/select';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
-import { CodigoPais, INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO, paisDe, separarCelular } from '../indicativos-celular';
+import {
+  CodigoPais,
+  INDICATIVOS_CELULAR,
+  INDICATIVO_POR_DEFECTO,
+  paisDe,
+  separarCelular,
+  unirCelular,
+} from '../indicativos-celular';
 import { NOMBRE_ROL } from '../roles';
 import { SesionService } from '../sesion.service';
 import { Perfil as DatosDelPerfil, UsuariosService } from '../usuarios.service';
 
 type Campo = 'nombre' | 'correoElectronico' | 'numeroCelular' | 'nuevaContrasena';
+
+/**
+ * Las reglas del dominio responden sin `campo` (ReglaNegocioException). Esta tabla solo dice junto a
+ * qué campo se muestra cada mensaje; no decide nada. Los demás (ERR-USU-08, 09 y 11) van al aviso de
+ * arriba del botón, para que ningún error se pierda (como P4 de HU1).
+ */
+const CAMPO_POR_CODIGO: Record<string, Campo> = {
+  'ERR-USU-10': 'correoElectronico', // CA3
+  'ERR-USU-12': 'nuevaContrasena', // CA8
+  'ERR-USU-17': 'numeroCelular', // CA9
+};
 
 // Las mismas expresiones de SolicitudActualizarPerfil en el backend: aquí solo guían al usuario (AC-03.1)
 const FORMATO_NOMBRE = /^[\p{L} ]+$/u;
@@ -49,6 +67,11 @@ export class Perfil {
 
   /** Error del backend que no va junto a un campo, o ERR-GEN-07 (AG-10). */
   protected readonly aviso = signal<string | null>(null);
+
+  /** CA1: EXI-USU-02 tal como lo responde el backend. */
+  protected readonly exito = signal<string | null>(null);
+
+  protected readonly enviando = signal(false);
 
   protected readonly formulario = new FormGroup({
     nombre: new FormControl('', {
@@ -109,6 +132,38 @@ export class Perfil {
     this.perfil.set(perfil);
   }
 
+  /** CA1: guarda los cambios y muestra el formulario con lo que quedó guardado. */
+  protected guardar(): void {
+    this.aviso.set(null);
+    this.exito.set(null);
+    // CA2: con datos inválidos no se envía nada y se muestran todos los mensajes (AG-03)
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      return;
+    }
+
+    this.enviando.set(true);
+    const { indicativo, numeroCelular, ...datos } = this.formulario.getRawValue();
+    this.usuarios
+      // P4: sin documento ni rol. CA4: el servicio no envía la contraseña vacía
+      .actualizarPerfil(this.perfil()!.id, { ...datos, numeroCelular: unirCelular(indicativo, numeroCelular) })
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        next: ({ mensaje, perfil }) => {
+          // CA1: los datos que respondió el backend, no lo escrito; la nueva contraseña vuelve a quedar vacía
+          this.llenar(perfil);
+          this.exito.set(mensaje);
+          this.enviando.set(false);
+        },
+        error: (error: unknown) => {
+          // CA3, AG-04: se conserva lo escrito, menos la nueva contraseña
+          this.formulario.controls.nuevaContrasena.reset();
+          this.mostrarError(error);
+          this.enviando.set(false);
+        },
+      });
+  }
+
   /** CA7: el mensaje del primer error del campo, en el orden del backend (01, 02, 03). */
   protected mensajeError(campo: Campo): string {
     const errores = this.formulario.controls[campo].errors;
@@ -136,6 +191,28 @@ export class Perfil {
       return this.mensajes.longitud(campo, minimo, maximo);
     }
     return '';
+  }
+
+  /** Cada mensaje junto a su campo (el `campo` del 400 o CAMPO_POR_CODIGO); los demás, en el aviso. */
+  private mostrarError(error: unknown): void {
+    const errores = error instanceof HttpErrorResponse ? (error.error as RespuestaError | null)?.errores : undefined;
+    if (!errores?.length) {
+      this.aviso.set(this.mensajes.texto('ERR-GEN-07'));
+      return;
+    }
+
+    const generales: string[] = [];
+    for (const { codigo, campo, mensaje } of errores) {
+      const nombre = campo ?? CAMPO_POR_CODIGO[codigo];
+      const control = nombre ? this.formulario.get(nombre) : null;
+      if (control) {
+        control.setErrors({ servidor: mensaje });
+        control.markAsTouched();
+      } else {
+        generales.push(mensaje);
+      }
+    }
+    this.aviso.set(generales.length ? generales.join(' ') : null);
   }
 
   /** El mensaje de la RespuestaError tal como llega, o ERR-GEN-07 si no hay (AG-10). */

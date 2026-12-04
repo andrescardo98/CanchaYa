@@ -2,7 +2,7 @@
   <h1>Mi perfil</h1>
 
   @if (perfil(); as datos) {
-    <form class="tarjeta" [formGroup]="formulario" novalidate>
+    <form class="tarjeta" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
       <mat-form-field>
         <mat-label>Nombre completo</mat-label>
         <input matInput formControlName="nombre" autocomplete="name" [errorStateMatcher]="soloTocados" />
@@ -93,8 +93,12 @@
       @if (aviso(); as texto) {
         <p class="aviso" role="alert">{{ texto }}</p>
       }
+      <!-- CA1: EXI-USU-02 tal como llega -->
+      @if (exito(); as texto) {
+        <p class="exito" role="status">{{ texto }}</p>
+      }
 
-      <button mat-flat-button type="submit">Guardar cambios</button>
+      <button mat-flat-button type="submit" [disabled]="enviando()">Guardar cambios</button>
     </form>
   } @else if (aviso(); as texto) {
     <p class="aviso" role="alert">{{ texto }}</p>
