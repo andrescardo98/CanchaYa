@@ -12,7 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
-import { CodigoPais, INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO } from '../indicativos-celular';
+import { CodigoPais, INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO, paisDe, unirCelular } from '../indicativos-celular';
 import { TIPOS_DOCUMENTO, TipoDocumento } from '../tipos-documento';
 import { RUTA_INICIO_SESION } from '../sesion.service';
 import { RolRegistro, UsuariosService } from '../usuarios.service';
@@ -26,8 +26,6 @@ type Campo =
   | 'numeroDocumento'
   | 'numeroCelular'
   | 'autorizacionAcudiente';
-
-const POR_CODIGO = new Map(INDICATIVOS_CELULAR.map((i) => [i.codigo, i]));
 
 /**
  * P4: las reglas del dominio responden sin `campo` (ReglaNegocioException). Esta tabla solo dice junto
@@ -177,7 +175,7 @@ export class Registro {
       .registrar({
         ...datos,
         // CA14: el backend recibe el indicativo y el número juntos, como +573001234567
-        numeroCelular: `+${POR_CODIGO.get(indicativo)!.indicativo}${numeroCelular.trim()}`,
+        numeroCelular: unirCelular(indicativo, numeroCelular),
         // Con el formulario válido, los dos ya tienen valor (Validators.required)
         rol: datos.rol as RolRegistro,
         tipoDocumento: datos.tipoDocumento as TipoDocumento,
@@ -249,7 +247,7 @@ export class Registro {
 
   /** El país elegido en el selector, con su indicativo y su bandera. */
   protected pais(codigo: CodigoPais) {
-    return POR_CODIGO.get(codigo)!;
+    return paisDe(codigo);
   }
 
   /** CA14: «Formato: …» del país elegido, tomado del catálogo. */
