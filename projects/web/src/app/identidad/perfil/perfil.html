@@ -45,10 +45,11 @@
 
         <mat-form-field class="celular__numero">
           <mat-label>Número de celular</mat-label>
+          <!-- type="text" con inputmode="numeric": tel-national (el número sin el indicativo) no es válido con type="tel" (S6840 de Sonar) -->
           <input
             matInput
             formControlName="numeroCelular"
-            type="tel"
+            type="text"
             inputmode="numeric"
             autocomplete="tel-national"
             [errorStateMatcher]="soloTocados"
@@ -89,7 +90,7 @@
       }
       <!-- CA1: EXI-USU-02 tal como llega -->
       @if (exito(); as texto) {
-        <p class="exito" role="status">{{ texto }}</p>
+        <output class="exito">{{ texto }}</output>
       }
 
       <button mat-flat-button type="submit" [disabled]="enviando()">Guardar cambios</button>

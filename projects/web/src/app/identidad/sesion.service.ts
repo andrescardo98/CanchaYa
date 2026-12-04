@@ -60,7 +60,7 @@ export class SesionService {
       return null;
     }
     try {
-      const datos = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown };
+      const datos = JSON.parse(atob(carga.replaceAll('-', '+').replaceAll('_', '/'))) as { sub?: unknown };
       return typeof datos.sub === 'string' ? datos.sub : null;
     } catch {
       return null;
