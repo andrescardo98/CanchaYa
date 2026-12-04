@@ -107,3 +107,61 @@ mat-error {
     }
   }
 }
+
+// --- Fotos: miniaturas y la casilla «Agregar», del mismo tamaño --------------------------------
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+}
+
+.miniatura,
+.agregar {
+  aspect-ratio: 1;
+  border-radius: 14px;
+}
+
+.miniatura {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.quitar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background-color: color-mix(in srgb, var(--mat-sys-surface) 85%, transparent);
+}
+
+.agregar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  position: relative;
+  cursor: pointer;
+
+  // El selector del navegador queda oculto: lo abre toda la casilla, también con el teclado
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}

@@ -119,6 +119,43 @@
             <mat-error>{{ mensajeError('ubicacion') }}</mat-error>
           }
         </div>
+
+        <!-- P4: la pantalla no revisa las fotos; la regla sale del catálogo y la decide el backend -->
+        <div class="tarjeta fotos">
+          <h2>Fotos</h2>
+          <p class="ayuda">{{ mensajes.formatoEsperado('fotos') }}</p>
+
+          <div class="galeria">
+            @for (foto of fotos(); track foto.miniatura) {
+              <figure class="miniatura">
+                <img [src]="foto.miniatura" [alt]="foto.archivo.name" />
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="quitar"
+                  [attr.aria-label]="'Quitar la foto ' + foto.archivo.name"
+                  (click)="quitarFoto(foto)"
+                >
+                  <mat-icon fontSet="material-symbols-outlined">close</mat-icon>
+                </button>
+              </figure>
+            }
+
+            <label class="agregar">
+              <input
+                #selectorFotos
+                type="file"
+                accept="image/*"
+                multiple
+                (change)="agregarFotos(selectorFotos)"
+              />
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                >add_photo_alternate</mat-icon
+              >
+              Agregar
+            </label>
+          </div>
+        </div>
       </div>
     </div>
 

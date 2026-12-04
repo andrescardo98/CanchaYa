@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { EMPTY, catchError, switchMap, tap } from 'rxjs';
@@ -26,6 +27,12 @@ const MAXIMO_DESCRIPCION = 500;
 const FORMATO_TELEFONO = /^\+?[0-9]+$/;
 const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/** Una foto elegida, con la dirección local (blob:) de su miniatura. */
+interface FotoElegida {
+  archivo: File;
+  miniatura: string;
+}
+
 /**
  * Pantalla «Registrar escenario» (HU5) del administrador de cancha. Las validaciones solo guían al
  * usuario antes de enviar y repiten las anotaciones de SolicitudRegistroEscenario; el rol, la ciudad,
@@ -39,13 +46,14 @@ const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    MatIconModule,
     MapaUbicacion,
   ],
   templateUrl: './registro-escenario.html',
   styleUrl: './registro-escenario.scss',
 })
 export class RegistroEscenario {
-  private readonly mensajes = inject(MensajesService);
+  protected readonly mensajes = inject(MensajesService);
   private readonly ubicacion = inject(UbicacionService);
 
   protected readonly soloTocados = soloTocados;
@@ -56,6 +64,12 @@ export class RegistroEscenario {
 
   protected readonly departamentos = signal<Opcion[]>([]);
   protected readonly ciudades = signal<Opcion[]>([]);
+
+  /**
+   * P4: las fotos van aparte del formulario porque la pantalla no las valida. La cantidad, el formato
+   * y el peso (PAR-ESC-01 a 03) los decide el backend al registrar (CA9 a CA11, ERR-ESC-13).
+   */
+  protected readonly fotos = signal<FotoElegida[]>([]);
 
   protected readonly formulario = new FormGroup({
     nombre: new FormControl('', {
@@ -106,6 +120,11 @@ export class RegistroEscenario {
   });
 
   constructor() {
+    // Las direcciones locales ocupan memoria hasta que se liberan
+    inject(DestroyRef).onDestroy(() =>
+      this.fotos().forEach((foto) => URL.revokeObjectURL(foto.miniatura)),
+    );
+
     const { departamentoId, ciudadId } = this.formulario.controls;
 
     // CA6: al elegir un departamento se borra la ciudad y se piden solo las de ese departamento.
@@ -147,6 +166,22 @@ export class RegistroEscenario {
     const control = this.formulario.controls.ubicacion;
     control.setValue(punto);
     control.markAsTouched();
+  }
+
+  /** Agrega las fotos elegidas a las que ya había, cada una con su miniatura. */
+  protected agregarFotos(selector: HTMLInputElement): void {
+    const nuevas = Array.from(selector.files ?? []).map((archivo) => ({
+      archivo,
+      miniatura: URL.createObjectURL(archivo),
+    }));
+    this.fotos.update((fotos) => [...fotos, ...nuevas]);
+    // Vacío, para que el navegador avise si se vuelve a elegir un archivo que se quitó
+    selector.value = '';
+  }
+
+  protected quitarFoto(quitada: FotoElegida): void {
+    URL.revokeObjectURL(quitada.miniatura);
+    this.fotos.update((fotos) => fotos.filter((foto) => foto !== quitada));
   }
 
   protected registrar(): void {

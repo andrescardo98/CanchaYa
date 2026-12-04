@@ -58,6 +58,7 @@ describe('RegistroEscenario', () => {
   afterEach(() => {
     backend.verify();
     localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   /** Abre la pantalla y responde la lista de departamentos. */
@@ -136,6 +137,26 @@ describe('RegistroEscenario', () => {
   function enviar() {
     pagina.querySelector('form')!.dispatchEvent(new Event('submit'));
     harness.detectChanges();
+  }
+
+  function foto(nombre: string): File {
+    return new File([new Uint8Array([0xff, 0xd8, 0xff])], nombre, { type: 'image/jpeg' });
+  }
+
+  function selectorFotos(): HTMLInputElement {
+    return pagina.querySelector('input[type="file"]')!;
+  }
+
+  /** Elige archivos en el selector del navegador. jsdom no deja asignar `files`, así que se define. */
+  function agregarFotos(...archivos: File[]) {
+    const input = selectorFotos();
+    Object.defineProperty(input, 'files', { value: archivos, configurable: true });
+    input.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+  }
+
+  function miniaturas(): HTMLImageElement[] {
+    return Array.from(pagina.querySelectorAll<HTMLImageElement>('.miniatura img'));
   }
 
   it('P1: /mis-escenarios lleva al registro de escenario', async () => {
@@ -288,5 +309,78 @@ describe('RegistroEscenario', () => {
 
     expect(error('departamentoId')).toBe(mensajes.obligatorio('departamentoId'));
     backend.expectNone(URL_ESCENARIOS);
+  });
+
+  describe('fotos (P4)', () => {
+    // jsdom no implementa las direcciones locales de los archivos (blob:) que usan las miniaturas
+    const crear = vi.fn((archivo: File) => `blob:${archivo.name}`);
+    const revocar = vi.fn();
+
+    beforeEach(async () => {
+      crear.mockClear();
+      revocar.mockClear();
+      // Una subclase para no tocar el URL real; vi.unstubAllGlobals() lo devuelve al terminar
+      vi.stubGlobal(
+        'URL',
+        class extends URL {
+          static override createObjectURL = crear;
+          static override revokeObjectURL = revocar;
+        },
+      );
+      await abrirConAntioquia();
+    });
+
+    it('CA9 a CA11: muestra la regla de las fotos del catálogo y no limita los archivos a JPG o PNG', () => {
+      expect(pagina.querySelector('.fotos .ayuda')?.textContent?.trim()).toBe(
+        mensajes.formatoEsperado('fotos'),
+      );
+      // Solo imágenes: los formatos admitidos (PAR-ESC-03) los decide el backend
+      expect(selectorFotos().accept).toBe('image/*');
+      expect(selectorFotos().multiple).toBe(true);
+    });
+
+    it('agregar fotos muestra una miniatura de cada una, también si se agregan en dos veces', () => {
+      agregarFotos(foto('cancha.jpg'), foto('fachada.png'));
+      agregarFotos(foto('camerinos.jpg'));
+
+      expect(miniaturas().map((img) => img.getAttribute('src'))).toEqual([
+        'blob:cancha.jpg',
+        'blob:fachada.png',
+        'blob:camerinos.jpg',
+      ]);
+      expect(miniaturas().map((img) => img.alt)).toEqual([
+        'cancha.jpg',
+        'fachada.png',
+        'camerinos.jpg',
+      ]);
+      // Se vacía el selector para poder volver a elegir el mismo archivo después de quitarlo
+      expect(selectorFotos().value).toBe('');
+    });
+
+    it('CA9: no limita la cantidad: más de 5 fotos también se muestran (lo decide el backend)', () => {
+      agregarFotos(...['1', '2', '3', '4', '5', '6'].map((n) => foto(`${n}.jpg`)));
+
+      expect(miniaturas().length).toBe(6);
+    });
+
+    it('«Quitar» saca la foto y libera su dirección local', () => {
+      agregarFotos(foto('cancha.jpg'), foto('fachada.png'));
+
+      const quitar = pagina.querySelector<HTMLButtonElement>(
+        'button[aria-label="Quitar la foto fachada.png"]',
+      )!;
+      quitar.click();
+      harness.detectChanges();
+
+      expect(miniaturas().map((img) => img.alt)).toEqual(['cancha.jpg']);
+      expect(revocar).toHaveBeenCalledWith('blob:fachada.png');
+    });
+
+    it('al salir de la pantalla libera las direcciones locales de las fotos', () => {
+      agregarFotos(foto('cancha.jpg'));
+      harness.fixture.destroy();
+
+      expect(revocar).toHaveBeenCalledWith('blob:cancha.jpg');
+    });
   });
 });
