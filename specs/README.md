@@ -82,7 +82,7 @@ Ninguna por ahora.
 | HU1 | [HU1-registrar-usuario](HU1-registrar-usuario/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU1, HU3 | [HU1-formato-celular](HU1-formato-celular/spec.md) (política 17: formato del celular según el país) | Implementada |
 | HU2 | [HU2-iniciar-sesion](HU2-iniciar-sesion/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
-| HU5 | [HU5-registrar-escenario](HU5-registrar-escenario/spec.md) (solo la pantalla) | Implementada (backend) · Aprobada (pantalla) |
+| HU5 | [HU5-registrar-escenario](HU5-registrar-escenario/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU8 | [HU8-modificar-escenario](HU8-modificar-escenario/spec.md) | Implementada |
 | HU9 | [HU9-modificar-cancha](HU9-modificar-cancha/spec.md) | Implementada |
 | HU10 | [HU10-cambiar-estado-cancha](HU10-cambiar-estado-cancha/spec.md) | Implementada |

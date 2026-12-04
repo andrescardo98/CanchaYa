@@ -1,6 +1,6 @@
 # HU5 · Registrar un escenario (solo la pantalla)
 
-**Estado:** Implementada (backend, antes de `specs/`) · Aprobada (pantalla, 3-dic-2026) · **HU:** [HU5](../../docs/historias/HU5.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) y Ubicación (`co.edu.uco.canchaya.ubicacion`) · **Alcance:** solo la pantalla
+**Estado:** Implementada (backend, antes de `specs/`) · Implementada (pantalla, 3-dic-2026; aprobada el mismo día) · **HU:** [HU5](../../docs/historias/HU5.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) y Ubicación (`co.edu.uco.canchaya.ubicacion`) · **Alcance:** solo la pantalla
 
 El backend se implementó antes de que existiera esta carpeta, así que esta especificación cubre **solo la pantalla** y el contrato se copia del código real. Reutiliza lo que dejaron HU1 y HU2: `MensajesService`, `RespuestaError`, `core/validadores.ts` (`sinSoloEspacios`, `formato`, `longitud`, `soloTocados`), `sesionGuard`, el interceptor que agrega el token y el estilo de las tarjetas. Es la primera pantalla con mapa: instala Leaflet (D31) y usa la configuración de mapas que ya está en `environment`.
 
@@ -173,7 +173,7 @@ Las filas REST, Caso de uso, Persistencia y Punta a punta ya existen; las de Pan
 | CA10 | Una foto que no es JPG ni PNG (por sus bytes): ERR-ESC-13 con el archivo | `RegistrarEscenarioCasoUsoTest.ca10…`, `EscenarioControllerTest.ca10ElMensajeDeFotosDiceQueReglaSeIncumplio` | Caso de uso, REST |
 | CA11 | Una foto de más de 2 MB: ERR-ESC-13 | `RegistrarEscenarioCasoUsoTest.ca11…`, `RegistroEscenarioPuntaAPuntaTest.ca11UnaFotoDeMasDeDosMbLlegaAlCasoDeUsoYRespondeErrEsc13` | Caso de uso, Punta a punta |
 | CA9, CA10, CA11 | La pantalla envía todas las fotos elegidas sin revisarlas y el `mensaje` de ERR-ESC-13 va en la sección de fotos | `registro-escenario.spec.ts` · `it('CA9, CA10, CA11: …')` | Pantalla |
-| — | Agregar fotos muestra sus miniaturas y «Quitar» saca una de las que se envían | `registro-escenario.spec.ts` · `it('quita una foto antes de registrar')` | Pantalla |
+| — | Agregar fotos muestra sus miniaturas y «Quitar» saca una de las que se envían; las direcciones locales se liberan | `registro-escenario.spec.ts` · `it('agregar fotos muestra una miniatura de cada una…')`, `it('«Quitar» saca la foto y libera su dirección local')`, `it('al salir de la pantalla libera…')` | Pantalla |
 | AG-10 | Sin `RespuestaError` (status 0 o 500) muestra ERR-GEN-07 | `registro-escenario.spec.ts` · `it('AG-10: …')` | Pantalla |
 
 ## Preguntas abiertas
