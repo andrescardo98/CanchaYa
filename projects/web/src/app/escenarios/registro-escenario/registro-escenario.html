@@ -4,6 +4,11 @@
     El escenario queda inactivo hasta que el administrador del sistema lo revise y lo active.
   </p>
 
+  <!-- CA1, P6: EXI-ESC-01 tal como llega; queda hasta el siguiente envío -->
+  @if (exito(); as texto) {
+    <p #avisoExito class="exito" role="alert">{{ texto }}</p>
+  }
+
   <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate>
     <div class="columnas">
       <div class="tarjeta datos">
@@ -155,6 +160,9 @@
               Agregar
             </label>
           </div>
+          @if (errorFotos(); as texto) {
+            <mat-error>{{ texto }}</mat-error>
+          }
         </div>
       </div>
     </div>
@@ -164,7 +172,7 @@
     }
 
     <div class="acciones">
-      <button mat-flat-button type="submit">Registrar escenario</button>
+      <button mat-flat-button type="submit" [disabled]="enviando()">Registrar escenario</button>
     </div>
   </form>
 </section>

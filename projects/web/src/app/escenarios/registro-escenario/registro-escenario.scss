@@ -61,14 +61,26 @@ mat-error {
   margin-top: 8px;
 }
 
-// ERR-GEN-07 (AG-10), como en el inicio de sesión y en el registro de usuario
-.aviso {
-  margin: 24px 0 0;
+// Errores sin campo (ERR-ESC-01, ERR-GEN-07), como en el inicio de sesión y en el registro de usuario,
+// y EXI-ESC-01 arriba del formulario con los colores del tema principal
+.aviso,
+.exito {
   padding: 12px 16px;
   border-radius: 10px;
+  font: var(--mat-sys-body-medium);
+}
+
+.aviso {
+  margin: 24px 0 0;
   background-color: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
-  font: var(--mat-sys-body-medium);
+}
+
+.exito {
+  margin: 0 0 24px;
+  background-color: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  scroll-margin-top: 16px;
 }
 
 .acciones {

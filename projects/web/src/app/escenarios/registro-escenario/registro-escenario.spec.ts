@@ -24,6 +24,8 @@ const CIUDADES_ANTIOQUIA: Opcion[] = [
   { id: 'c-rio', nombre: 'Rionegro' },
 ];
 const CIUDADES_CALDAS: Opcion[] = [{ id: 'c-man', nombre: 'Manizales' }];
+const REGISTRADO =
+  'El escenario se registró correctamente. Será visible para los jugadores cuando el administrador del sistema lo active.';
 
 /** Reemplaza al mapa de Leaflet, que ya tiene su prueba: aquí solo importa lo que entrega y recibe. */
 @Component({ selector: 'app-mapa-ubicacion', template: '' })
@@ -41,7 +43,21 @@ describe('RegistroEscenario', () => {
   let material: HarnessLoader;
   let pagina: HTMLElement;
 
+  // jsdom no implementa las direcciones locales de los archivos (blob:) que usan las miniaturas
+  const crear = vi.fn((archivo: File) => `blob:${archivo.name}`);
+  const revocar = vi.fn();
+
   beforeEach(() => {
+    crear.mockClear();
+    revocar.mockClear();
+    // Una subclase para no tocar el URL real; vi.unstubAllGlobals() lo devuelve al terminar
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = crear;
+        static override revokeObjectURL = revocar;
+      },
+    );
     // La ruta exige sesión (sesionGuard): basta con que haya un token guardado
     localStorage.setItem('canchaya.token', 'token');
     TestBed.configureTestingModule({
@@ -157,6 +173,32 @@ describe('RegistroEscenario', () => {
 
   function miniaturas(): HTMLImageElement[] {
     return Array.from(pagina.querySelectorAll<HTMLImageElement>('.miniatura img'));
+  }
+
+  function texto(selector: string): string | undefined {
+    return pagina.querySelector(selector)?.textContent?.trim();
+  }
+
+  /** Deja el formulario completo y válido, con dos fotos. */
+  async function llenar() {
+    escribir('nombre', '  Sintéticas San Antonio ');
+    escribir('descripcion', 'Dos canchas de fútbol 5.');
+    await elegir('ciudadId', 'Rionegro');
+    escribir('direccion', 'Calle 10 # 20-30');
+    escribir('telefonoContacto', '+573001234567');
+    escribir('correoContacto', 'contacto@sinteticas.com');
+    await marcarEnElMapa({ latitud: 6.153421, longitud: -75.374512 });
+    agregarFotos(foto('cancha.jpg'), foto('fachada.png'));
+  }
+
+  /** Responde POST /api/escenarios con un error, en el formato RespuestaError. */
+  async function responderError(
+    status: number,
+    errores: { codigo: string; campo?: string; mensaje: string }[],
+  ) {
+    backend.expectOne(URL_ESCENARIOS).flush({ errores }, { status, statusText: 'Error' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
   }
 
   it('P1: /mis-escenarios lleva al registro de escenario', async () => {
@@ -312,23 +354,7 @@ describe('RegistroEscenario', () => {
   });
 
   describe('fotos (P4)', () => {
-    // jsdom no implementa las direcciones locales de los archivos (blob:) que usan las miniaturas
-    const crear = vi.fn((archivo: File) => `blob:${archivo.name}`);
-    const revocar = vi.fn();
-
-    beforeEach(async () => {
-      crear.mockClear();
-      revocar.mockClear();
-      // Una subclase para no tocar el URL real; vi.unstubAllGlobals() lo devuelve al terminar
-      vi.stubGlobal(
-        'URL',
-        class extends URL {
-          static override createObjectURL = crear;
-          static override revokeObjectURL = revocar;
-        },
-      );
-      await abrirConAntioquia();
-    });
+    beforeEach(abrirConAntioquia);
 
     it('CA9 a CA11: muestra la regla de las fotos del catálogo y no limita los archivos a JPG o PNG', () => {
       expect(pagina.querySelector('.fotos .ayuda')?.textContent?.trim()).toBe(
@@ -381,6 +407,175 @@ describe('RegistroEscenario', () => {
       harness.fixture.destroy();
 
       expect(revocar).toHaveBeenCalledWith('blob:cancha.jpg');
+    });
+  });
+
+  describe('al registrar (T6)', () => {
+    beforeEach(abrirConAntioquia);
+
+    it('CA1: envía los datos y las fotos y, con éxito, limpia el formulario y muestra EXI-ESC-01 (P6, AG-04)', async () => {
+      await llenar();
+      enviar();
+
+      const peticion = backend.expectOne(URL_ESCENARIOS);
+      const cuerpo = peticion.request.body as FormData;
+      expect(JSON.parse(await (cuerpo.get('datos') as Blob).text())).toEqual({
+        nombre: 'Sintéticas San Antonio',
+        descripcion: 'Dos canchas de fútbol 5.',
+        direccion: 'Calle 10 # 20-30',
+        ciudadId: 'c-rio',
+        latitud: 6.153421,
+        longitud: -75.374512,
+        telefonoContacto: '+573001234567',
+        correoContacto: 'contacto@sinteticas.com',
+      });
+      expect((cuerpo.getAll('fotos') as File[]).map((archivo) => archivo.name)).toEqual([
+        'cancha.jpg',
+        'fachada.png',
+      ]);
+      // Mientras espera, el botón no deja registrar dos veces
+      expect(pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+
+      peticion.flush(
+        { codigo: 'EXI-ESC-01', mensaje: REGISTRADO, id: 'e1' },
+        { status: 201, statusText: 'Created' },
+      );
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      // P7: el departamento único vuelve a quedar elegido y sus ciudades se piden otra vez
+      await responderCiudades(ANTIOQUIA, CIUDADES_ANTIOQUIA);
+
+      expect(texto('.exito')).toBe(REGISTRADO);
+      expect(campo('nombre').value).toBe('');
+      expect(campo('telefonoContacto').value).toBe('');
+      expect(await (await selector('departamentoId')).getValueText()).toBe('Antioquia');
+      expect(await (await selector('ciudadId')).getValueText()).toBe('Seleccione…');
+      expect(mapa().punto()).toBeNull();
+      expect(miniaturas().length).toBe(0);
+      expect(revocar).toHaveBeenCalledWith('blob:cancha.jpg');
+      // Limpio y sin tocar: no aparece ningún error de obligatorio
+      expect(pagina.querySelectorAll('mat-error').length).toBe(0);
+      expect(pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(
+        false,
+      );
+    });
+
+    it('CA2: un 400 pone cada mensaje junto a su campo, y latitud y longitud debajo del mapa', async () => {
+      await llenar();
+      enviar();
+      await responderError(400, [
+        {
+          codigo: 'ERR-GEN-03',
+          campo: 'nombre',
+          mensaje: 'El campo nombre debe tener entre 1 y 100 caracteres.',
+        },
+        { codigo: 'ERR-GEN-01', campo: 'latitud', mensaje: 'El campo latitud es obligatorio.' },
+      ]);
+
+      expect(error('nombre')).toBe('El campo nombre debe tener entre 1 y 100 caracteres.');
+      expect(errorUbicacion()).toBe('El campo latitud es obligatorio.');
+      expect(texto('.exito')).toBeUndefined();
+    });
+
+    it('CA3: ERR-ESC-01 se muestra en el aviso y se conservan los datos, el punto y las fotos (AG-04)', async () => {
+      await llenar();
+      enviar();
+      await responderError(403, [
+        {
+          codigo: 'ERR-ESC-01',
+          mensaje: 'Solo un administrador de cancha puede registrar escenarios.',
+        },
+      ]);
+
+      expect(texto('.aviso')).toBe('Solo un administrador de cancha puede registrar escenarios.');
+      expect(campo('nombre').value).toBe('  Sintéticas San Antonio ');
+      expect(mapa().punto()).toEqual({ latitud: 6.153421, longitud: -75.374512 });
+      expect(miniaturas().length).toBe(2);
+      expect(pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(
+        false,
+      );
+    });
+
+    it('CA4: ERR-ESC-02 va junto a la ciudad', async () => {
+      await llenar();
+      enviar();
+      await responderError(422, [
+        {
+          codigo: 'ERR-ESC-02',
+          mensaje: 'La ciudad seleccionada no existe. Elija una ciudad de la lista.',
+        },
+      ]);
+
+      expect(error('ciudadId')).toBe(
+        'La ciudad seleccionada no existe. Elija una ciudad de la lista.',
+      );
+      expect(texto('.aviso')).toBeUndefined();
+    });
+
+    it('CA5: ERR-ESC-03 va debajo del mapa y se quita al marcar otro punto', async () => {
+      await llenar();
+      enviar();
+      await responderError(422, [
+        {
+          codigo: 'ERR-ESC-03',
+          mensaje: 'La ubicación del escenario no es válida. Marque de nuevo el punto en el mapa.',
+        },
+      ]);
+
+      expect(errorUbicacion()).toBe(
+        'La ubicación del escenario no es válida. Marque de nuevo el punto en el mapa.',
+      );
+      await marcarEnElMapa({ latitud: 6.17, longitud: -75.33 });
+      expect(errorUbicacion()).toBeUndefined();
+    });
+
+    it('CA9, CA10, CA11: ERR-ESC-13 va en la sección de fotos tal como llega y se quita al cambiar las fotos', async () => {
+      const mensaje =
+        'Las fotos no cumplen las condiciones: la foto fachada.png pesa más de 2 MB. Se permiten máximo 5 fotos por escenario, en formato JPG o PNG y de hasta 2 MB cada una.';
+      await llenar();
+      enviar();
+      await responderError(422, [{ codigo: 'ERR-ESC-13', mensaje }]);
+
+      expect(texto('.fotos mat-error')).toBe(mensaje);
+      expect(texto('.aviso')).toBeUndefined();
+
+      pagina
+        .querySelector<HTMLButtonElement>('button[aria-label="Quitar la foto fachada.png"]')!
+        .click();
+      harness.detectChanges();
+      expect(texto('.fotos mat-error')).toBeUndefined();
+    });
+
+    it('AG-10: sin respuesta del backend (status 0 o 500) muestra ERR-GEN-07', async () => {
+      await llenar();
+      enviar();
+      backend.expectOne(URL_ESCENARIOS).error(new ProgressEvent('error'));
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(texto('.aviso')).toBe(mensajes.texto('ERR-GEN-07'));
+    });
+
+    it('un nuevo intento borra el aviso anterior', async () => {
+      await llenar();
+      enviar();
+      await responderError(403, [
+        {
+          codigo: 'ERR-ESC-01',
+          mensaje: 'Solo un administrador de cancha puede registrar escenarios.',
+        },
+      ]);
+      enviar();
+
+      expect(texto('.aviso')).toBeUndefined();
+      backend
+        .expectOne(URL_ESCENARIOS)
+        .flush(
+          { codigo: 'EXI-ESC-01', mensaje: REGISTRADO, id: 'e1' },
+          { status: 201, statusText: 'Created' },
+        );
+      await harness.fixture.whenStable();
+      await responderCiudades(ANTIOQUIA, CIUDADES_ANTIOQUIA);
     });
   });
 });

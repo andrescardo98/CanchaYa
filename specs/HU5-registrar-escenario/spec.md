@@ -136,7 +136,7 @@ Solo se agregan a `catalogo-mensajes.properties` los textos que la pantalla nece
   - Mientras espera la respuesta, el botón queda deshabilitado para no registrar dos veces.
   - El error de un campo solo se muestra cuando ya se salió de él o se intentó enviar (`soloTocados`).
 - **Respuestas del backend:**
-  - `201`: se limpian el formulario, el punto del mapa y las fotos, y se muestra el `mensaje` (EXI-ESC-01) en un aviso de éxito arriba del formulario (`<p class="aviso" role="alert">`, como en HU1), al que se lleva la vista (CA1, AG-04, P6). El departamento único de P7 queda elegido otra vez.
+  - `201`: se limpian el formulario, el punto del mapa y las fotos, y se muestra el `mensaje` (EXI-ESC-01) en un aviso de éxito arriba del formulario (`<p class="exito" role="alert">`: el mismo patrón del aviso de HU1, con los colores del tema principal y no los de error), al que se lleva la vista (CA1, AG-04, P6). El aviso de error de arriba del botón es otro (`class="aviso"`). El departamento único de P7 queda elegido otra vez.
   - `400` con `campo`: cada `mensaje` junto a su campo (CA2); `latitud` y `longitud` van debajo del mapa.
   - `422` de una regla, sin `campo`: el `mensaje` tal como llega, junto a su campo o sección: ERR-ESC-02 → ciudad (CA4), ERR-ESC-03 → mapa (CA5), ERR-ESC-13 → fotos (CA9 a CA11).
   - `403` ERR-ESC-01 y cualquier otro error sin `campo` cuyo código no esté en la lista anterior: el `mensaje` en el aviso de arriba del botón (CA3, P8). Sin `RespuestaError` (sin conexión o 500): `mensajes.texto('ERR-GEN-07')` (AG-10). El 401 lo atiende el interceptor de HU2.
