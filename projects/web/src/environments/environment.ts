@@ -18,5 +18,10 @@ export const environment = {
     /** Crédito que exige la política de uso de OpenStreetMap. */
     credito:
       '&copy; <a href="https://www.openstreetmap.org/copyright">Colaboradores de OpenStreetMap</a>',
+    /**
+     * Dónde abre el mapa para marcar el escenario (P2 de HU5): entre Medellín y Rionegro, para que
+     * se vean Medellín, Rionegro y Marinilla, donde se hace la validación (D16).
+     */
+    centro: { latitud: 6.2, longitud: -75.48, acercamiento: 10 },
   },
 };

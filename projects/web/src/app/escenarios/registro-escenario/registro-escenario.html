@@ -1,0 +1,178 @@
+<section class="registro-escenario">
+  <h1>Registrar escenario</h1>
+  <p class="apoyo">
+    El escenario queda inactivo hasta que el administrador del sistema lo revise y lo active.
+  </p>
+
+  <!-- CA1, P6: EXI-ESC-01 tal como llega; queda hasta el siguiente envío -->
+  @if (exito(); as texto) {
+    <p #avisoExito class="exito" role="alert">{{ texto }}</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate>
+    <div class="columnas">
+      <div class="tarjeta datos">
+        <h2>Datos del escenario</h2>
+
+        <mat-form-field>
+          <mat-label>Nombre</mat-label>
+          <input
+            matInput
+            formControlName="nombre"
+            placeholder="Ej.: Sintéticas San Antonio"
+            [errorStateMatcher]="soloTocados"
+          />
+          <mat-error>{{ mensajeError('nombre') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Descripción</mat-label>
+          <textarea
+            matInput
+            formControlName="descripcion"
+            rows="4"
+            placeholder="Qué ofrece el escenario: canchas, iluminación, parqueadero…"
+            [errorStateMatcher]="soloTocados"
+          ></textarea>
+          <mat-hint align="end">{{ descripcion().length }}/{{ maximoDescripcion }}</mat-hint>
+          <mat-error>{{ mensajeError('descripcion') }}</mat-error>
+        </mat-form-field>
+
+        <!-- CA6: la ciudad se elige primero por departamento -->
+        <div class="fila">
+          <mat-form-field>
+            <mat-label>Departamento</mat-label>
+            <mat-select
+              formControlName="departamentoId"
+              placeholder="Seleccione…"
+              [errorStateMatcher]="soloTocados"
+            >
+              @for (departamento of departamentos(); track departamento.id) {
+                <mat-option [value]="departamento.id">{{ departamento.nombre }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ mensajeError('departamentoId') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Ciudad</mat-label>
+            <mat-select
+              formControlName="ciudadId"
+              placeholder="Seleccione…"
+              [errorStateMatcher]="soloTocados"
+            >
+              @for (ciudad of ciudades(); track ciudad.id) {
+                <mat-option [value]="ciudad.id">{{ ciudad.nombre }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ mensajeError('ciudadId') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <mat-form-field>
+          <mat-label>Dirección</mat-label>
+          <input
+            matInput
+            formControlName="direccion"
+            autocomplete="street-address"
+            placeholder="Calle, carrera, número y barrio"
+            [errorStateMatcher]="soloTocados"
+          />
+          <mat-error>{{ mensajeError('direccion') }}</mat-error>
+        </mat-form-field>
+
+        <div class="fila">
+          <!-- P3: indicativo y número en el mismo campo, como lo recibe el backend -->
+          <mat-form-field>
+            <mat-label>Teléfono de contacto</mat-label>
+            <input
+              matInput
+              formControlName="telefonoContacto"
+              type="tel"
+              autocomplete="tel"
+              placeholder="+573001234567"
+              [errorStateMatcher]="soloTocados"
+            />
+            <mat-hint>Lo verán los jugadores en el perfil.</mat-hint>
+            <mat-error>{{ mensajeError('telefonoContacto') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Correo de contacto</mat-label>
+            <input
+              matInput
+              formControlName="correoContacto"
+              type="email"
+              autocomplete="email"
+              [errorStateMatcher]="soloTocados"
+            />
+            <mat-error>{{ mensajeError('correoContacto') }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="lateral">
+        <!-- D14: la ubicación no se digita, se marca en el mapa -->
+        <div class="tarjeta ubicacion">
+          <h2>Ubicación en el mapa <span class="obligatorio" aria-hidden="true">*</span></h2>
+          <p class="ayuda">
+            Toque el mapa en el punto exacto del escenario. La latitud y la longitud se toman de
+            allí.
+          </p>
+          <app-mapa-ubicacion [punto]="punto()" (marcar)="marcarUbicacion($event)" />
+          @if (formulario.controls.ubicacion.invalid && formulario.controls.ubicacion.touched) {
+            <mat-error>{{ mensajeError('ubicacion') }}</mat-error>
+          }
+        </div>
+
+        <!-- P4: la pantalla no revisa las fotos; la regla sale del catálogo y la decide el backend -->
+        <div class="tarjeta fotos">
+          <h2>Fotos</h2>
+          <p class="ayuda">{{ mensajes.formatoEsperado('fotos') }}</p>
+
+          <div class="galeria">
+            @for (foto of fotos(); track foto.miniatura) {
+              <figure class="miniatura">
+                <img [src]="foto.miniatura" [alt]="foto.archivo.name" />
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="quitar"
+                  [attr.aria-label]="'Quitar la foto ' + foto.archivo.name"
+                  (click)="quitarFoto(foto)"
+                >
+                  <mat-icon fontSet="material-symbols-outlined">close</mat-icon>
+                </button>
+              </figure>
+            }
+
+            <label class="agregar">
+              <input
+                #selectorFotos
+                type="file"
+                accept="image/*"
+                multiple
+                (change)="agregarFotos(selectorFotos)"
+              />
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                >add_photo_alternate</mat-icon
+              >
+              Agregar
+            </label>
+          </div>
+          @if (errorFotos(); as texto) {
+            <mat-error>{{ texto }}</mat-error>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (aviso(); as texto) {
+      <p class="aviso" role="alert">{{ texto }}</p>
+    }
+
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="enviando()">Registrar escenario</button>
+    </div>
+  </form>
+</section>

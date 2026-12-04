@@ -1,0 +1,20 @@
+:host {
+  display: block;
+}
+
+// El alto del prototipo: menos en el celular y más en el computador (AG-21)
+.lienzo {
+  height: 20rem;
+  border-radius: 12px;
+  overflow: hidden;
+
+  @media (min-width: 960px) {
+    height: 26rem;
+  }
+}
+
+// Leaflet dibuja el punto en SVG; ::ng-deep porque esos elementos no los crea Angular
+:host ::ng-deep .punto {
+  stroke: var(--mat-sys-on-primary);
+  fill: var(--mat-sys-primary);
+}

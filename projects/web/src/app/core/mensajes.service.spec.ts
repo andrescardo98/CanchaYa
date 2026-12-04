@@ -71,6 +71,16 @@ describe('MensajesService', () => {
       );
     });
 
+    // P5 de HU5: textos de la pantalla de registro de escenario que el backend no necesita
+    it('HU5 CA8: obligatorio del departamento y de la ubicación en el mapa', () => {
+      expect(mensajes.obligatorio('departamentoId')).toBe('El campo departamento es obligatorio.');
+      expect(mensajes.obligatorio('ubicacion')).toBe('El campo ubicación en el mapa es obligatorio.');
+    });
+
+    it('HU5 CA9 a CA11: ayuda de las fotos', () => {
+      expect(mensajes.formatoEsperado('fotos')).toBe('Hasta 5 fotos, en JPG o PNG, de máximo 2 MB cada una.');
+    });
+
     it('falla si el campo no tiene nombre o formato en el catálogo', () => {
       expect(() => mensajes.obligatorio('inexistente')).toThrow(
         'El catálogo no tiene el nombre del campo inexistente',

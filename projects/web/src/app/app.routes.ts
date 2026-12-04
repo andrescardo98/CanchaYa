@@ -7,7 +7,8 @@ import { sesionGuard } from './core/sesion.guard';
 export const routes: Routes = [
   {
     path: 'iniciar-sesion', // HU2
-    loadComponent: () => import('./identidad/inicio-sesion/inicio-sesion').then((m) => m.InicioSesion),
+    loadComponent: () =>
+      import('./identidad/inicio-sesion/inicio-sesion').then((m) => m.InicioSesion),
   },
   {
     path: 'registro', // HU1
@@ -19,6 +20,21 @@ export const routes: Routes = [
     canActivate: [sesionGuard],
   },
   { path: 'canchas', component: PaginaPendiente }, // HU18: buscar canchas no exige sesión
-  { path: 'mis-escenarios', component: PaginaPendiente, canActivate: [sesionGuard] },
+  // HU5 (P1): mientras no haya una HU para la lista de escenarios, /mis-escenarios lleva al registro.
+  // El guard va en la ruta padre porque una ruta con redirectTo no admite canActivate
+  {
+    path: 'mis-escenarios',
+    canActivate: [sesionGuard],
+    children: [
+      { path: '', redirectTo: 'nuevo', pathMatch: 'full' },
+      {
+        path: 'nuevo',
+        loadComponent: () =>
+          import('./escenarios/registro-escenario/registro-escenario').then(
+            (m) => m.RegistroEscenario,
+          ),
+      },
+    ],
+  },
   { path: 'administracion', component: PaginaPendiente, canActivate: [sesionGuard] }, // HU13
 ];

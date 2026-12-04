@@ -1,0 +1,179 @@
+// Primero el celular (AG-21): todo en una columna y el botón a todo el ancho. En el computador, los
+// datos a la izquierda y el mapa (y las fotos) a la derecha, con departamento y ciudad en una fila,
+// teléfono y correo en otra y el botón a la derecha, como en el prototipo «05 Registro de escenario».
+.registro-escenario {
+  max-width: 1216px;
+  margin: 0 auto;
+  padding-top: 16px;
+}
+
+h1 {
+  margin: 0 0 8px;
+}
+
+.apoyo {
+  margin: 0 0 24px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.columnas,
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+h2 {
+  margin: 0 0 16px;
+  font: var(--mat-sys-title-medium);
+}
+
+.obligatorio {
+  color: var(--mat-sys-error);
+}
+
+.ayuda {
+  margin: -8px 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.fila {
+  display: flex;
+  flex-direction: column;
+}
+
+mat-error {
+  font: var(--mat-sys-body-small);
+}
+
+.ubicacion mat-error {
+  margin-top: 8px;
+}
+
+// Errores sin campo (ERR-ESC-01, ERR-GEN-07), como en el inicio de sesión y en el registro de usuario,
+// y EXI-ESC-01 arriba del formulario con los colores del tema principal
+.aviso,
+.exito {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font: var(--mat-sys-body-medium);
+}
+
+.aviso {
+  margin: 24px 0 0;
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.exito {
+  margin: 0 0 24px;
+  background-color: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  scroll-margin-top: 16px;
+}
+
+.acciones {
+  margin-top: 24px;
+
+  button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 600px) {
+  .fila {
+    flex-direction: row;
+    gap: 16px;
+
+    mat-form-field {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}
+
+@media (min-width: 960px) {
+  .columnas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .acciones {
+    display: flex;
+    justify-content: flex-end;
+
+    button {
+      width: auto;
+    }
+  }
+}
+
+// --- Fotos: miniaturas y la casilla «Agregar», del mismo tamaño --------------------------------
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+}
+
+.miniatura,
+.agregar {
+  aspect-ratio: 1;
+  border-radius: 14px;
+}
+
+.miniatura {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.quitar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background-color: color-mix(in srgb, var(--mat-sys-surface) 85%, transparent);
+}
+
+.agregar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  position: relative;
+  cursor: pointer;
+
+  // El selector del navegador queda oculto: lo abre toda la casilla, también con el teclado
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
