@@ -10,5 +10,6 @@ export const environment = {
     urlTeselas: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     credito:
       '&copy; <a href="https://www.openstreetmap.org/copyright">Colaboradores de OpenStreetMap</a>',
+    centro: { latitud: 6.2, longitud: -75.48, acercamiento: 10 },
   },
 };

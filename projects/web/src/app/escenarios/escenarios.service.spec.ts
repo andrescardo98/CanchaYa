@@ -96,19 +96,17 @@ describe('EscenariosService', () => {
 
   it('CA3: deja pasar el error del backend para que la pantalla lo muestre', async () => {
     const respuesta = firstValueFrom(escenarios.registrar(datos, []));
-    backend
-      .expectOne(`${environment.apiUrl}/escenarios`)
-      .flush(
-        {
-          errores: [
-            {
-              codigo: 'ERR-ESC-01',
-              mensaje: 'Solo un administrador de cancha puede registrar escenarios.',
-            },
-          ],
-        },
-        { status: 403, statusText: 'Forbidden' },
-      );
+    backend.expectOne(`${environment.apiUrl}/escenarios`).flush(
+      {
+        errores: [
+          {
+            codigo: 'ERR-ESC-01',
+            mensaje: 'Solo un administrador de cancha puede registrar escenarios.',
+          },
+        ],
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
 
     await expect(respuesta).rejects.toMatchObject({ status: 403 });
   });
