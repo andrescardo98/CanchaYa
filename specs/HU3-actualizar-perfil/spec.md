@@ -1,6 +1,6 @@
 # HU3 · Actualizar mi perfil (solo la pantalla)
 
-**Estado:** Implementada (backend, antes de `specs/`, #10) · Aprobada (pantalla, 3-dic-2026) · **HU:** [HU3](../../docs/historias/HU3.md) · **Módulo:** Identidad y acceso (`co.edu.uco.canchaya.identidad`) · **Alcance:** solo la pantalla
+**Estado:** Implementada (backend, antes de `specs/`, #10) · Implementada (pantalla, 3-dic-2026; aprobada el mismo día) · **HU:** [HU3](../../docs/historias/HU3.md) · **Módulo:** Identidad y acceso (`co.edu.uco.canchaya.identidad`) · **Alcance:** solo la pantalla
 
 El backend se implementó antes de que existiera esta carpeta (#10, y la política 17 con [HU1-formato-celular](../HU1-formato-celular/spec.md)), así que esta especificación cubre **solo la pantalla** y el contrato se copia del código real. Reutiliza lo que dejaron HU1 y HU2: `MensajesService`, `RespuestaError`, `core/validadores.ts`, `SesionService`, `sesionGuard`, el interceptor que agrega el token, la lista de indicativos con banderas y el estilo de la tarjeta.
 
