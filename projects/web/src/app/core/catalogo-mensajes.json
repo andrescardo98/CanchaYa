@@ -163,7 +163,9 @@
     "canchaId": "cancha",
     "radioKm": "radio de búsqueda",
     "hora": "hora",
-    "fecha": "fecha"
+    "fecha": "fecha",
+    "departamentoId": "departamento",
+    "ubicacion": "ubicación en el mapa"
   },
   "formatos": {
     "nombre": "Solo se admiten letras y espacios.",
@@ -177,6 +179,7 @@
     "horaInicio": "Escriba la hora en formato hh:mm. Ejemplo: 06:00",
     "horaFin": "Escriba la hora en formato hh:mm. Ejemplo: 23:00",
     "hora": "Escriba una hora en punto en formato hh:00. Ejemplo: 18:00",
+    "fotos": "Hasta 5 fotos, en JPG o PNG, de máximo 2 MB cada una.",
     "numeroDocumento.CC": "de 6 a 10 dígitos",
     "numeroDocumento.CE": "de 6 a 10 caracteres alfanuméricos",
     "numeroDocumento.TI": "10 u 11 dígitos",
