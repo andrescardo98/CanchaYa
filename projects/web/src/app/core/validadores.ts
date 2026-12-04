@@ -22,6 +22,23 @@ export function formato(patron: RegExp): ValidatorFn {
   };
 }
 
+/**
+ * ERR-GEN-02 del correo, con el mismo criterio del @Pattern("^[^@\s]+@[^@\s]+\.[^@\s]+$") del backend:
+ * una sola @, sin espacios, algo antes de la @ y, después, un punto que no es ni el primer ni el último
+ * carácter. Va sin expresión regular porque esa expresión puede tardar mucho con un texto largo
+ * (retroceso, regla S8786 de Sonar). Un campo vacío no se revisa: eso es ERR-GEN-01.
+ */
+export function formatoCorreo(control: AbstractControl<string | null>): ValidationErrors | null {
+  const valor = recortado(control);
+  if (valor === '') {
+    return null;
+  }
+  const partes = valor.split('@');
+  const valido =
+    partes.length === 2 && !/\s/.test(valor) && partes[0] !== '' && partes[1].slice(1, -1).includes('.');
+  return valido ? null : { formato: true };
+}
+
 /** ERR-GEN-03, como @Size. Un campo vacío no se revisa: eso es ERR-GEN-01. */
 export function longitud(minimo: number, maximo: number): ValidatorFn {
   return (control) => {

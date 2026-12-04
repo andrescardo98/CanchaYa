@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MensajesService } from '../../core/mensajes.service';
 import { erroresDe, mensajeDeCampo, mostrarErroresDelBackend } from '../../core/errores-formulario';
-import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
+import { formato, formatoCorreo, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import {
   CodigoPais,
   INDICATIVOS_CELULAR,
@@ -35,9 +35,8 @@ const CAMPO_POR_CODIGO: Record<string, Campo> = {
 
 // Las mismas expresiones de SolicitudActualizarPerfil en el backend: aquí solo guían al usuario (AC-03.1)
 const FORMATO_NOMBRE = /^[\p{L} ]+$/u;
-const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // El indicativo va en su selector: el campo lleva solo los dígitos del número, como en el registro
-const FORMATO_NUMERO_CELULAR = /^[0-9]+$/;
+const FORMATO_NUMERO_CELULAR = /^\d+$/;
 
 /**
  * Pantalla «Mi perfil» (HU3). Pide al backend el perfil del usuario de la sesión y lo muestra en un
@@ -79,7 +78,7 @@ export class Perfil {
     }),
     correoElectronico: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, sinSoloEspacios, formato(FORMATO_CORREO), longitud(5, 150)],
+      validators: [Validators.required, sinSoloEspacios, formatoCorreo, longitud(5, 150)],
     }),
     indicativo: new FormControl<CodigoPais>(INDICATIVO_POR_DEFECTO, { nonNullable: true }),
     // CA9: la cantidad de dígitos y el primer dígito del país los decide el backend (ERR-USU-17)
@@ -188,6 +187,7 @@ export class Perfil {
 
   /** CA9: «Formato: …» del país elegido, tomado del catálogo. */
   protected ayudaCelular(codigo: CodigoPais): string {
-    return `Formato: ${this.mensajes.formatoEsperado(`numeroCelular.${codigo}`)}`;
+    const clave = `numeroCelular.${codigo}`;
+    return `Formato: ${this.mensajes.formatoEsperado(clave)}`;
   }
 }

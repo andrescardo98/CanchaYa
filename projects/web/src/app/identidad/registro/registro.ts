@@ -10,7 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
 import { mensajeDeCampo, mostrarErroresDelBackend } from '../../core/errores-formulario';
-import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
+import { formato, formatoCorreo, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { CodigoPais, INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO, paisDe, unirCelular } from '../indicativos-celular';
 import { TIPOS_DOCUMENTO, TipoDocumento } from '../tipos-documento';
 import { RUTA_INICIO_SESION } from '../sesion.service';
@@ -44,9 +44,8 @@ const CAMPO_POR_CODIGO: Record<string, Campo> = {
 
 // Las mismas expresiones de SolicitudRegistro en el backend: aquí solo guían al usuario (AC-03.1)
 const FORMATO_NOMBRE = /^[\p{L} ]+$/u;
-const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // El indicativo va en su selector: el campo lleva solo los dígitos del número (P2 y P3 de HU1-formato-celular)
-const FORMATO_NUMERO_CELULAR = /^[0-9]+$/;
+const FORMATO_NUMERO_CELULAR = /^\d+$/;
 
 /**
  * Pantalla «Crear cuenta» (HU1). Las validaciones solo guían al usuario antes de enviar y repiten las
@@ -94,7 +93,7 @@ export class Registro {
     }),
     correoElectronico: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, sinSoloEspacios, formato(FORMATO_CORREO), longitud(5, 150)],
+      validators: [Validators.required, sinSoloEspacios, formatoCorreo, longitud(5, 150)],
     }),
     // P2: solo obligatoria; la longitud mínima (PAR-USU-01) y la composición las decide el backend
     contrasena: new FormControl('', { nonNullable: true, validators: [Validators.required, sinSoloEspacios] }),
@@ -211,11 +210,13 @@ export class Registro {
 
   /** CA14: «Formato: …» del país elegido, tomado del catálogo. */
   protected ayudaCelular(codigo: CodigoPais): string {
-    return `Formato: ${this.mensajes.formatoEsperado(`numeroCelular.${codigo}`)}`;
+    const clave = `numeroCelular.${codigo}`;
+    return `Formato: ${this.mensajes.formatoEsperado(clave)}`;
   }
 
   /** P1: «Formato: …» del tipo elegido, tomado del catálogo. */
   protected ayudaDocumento(tipo: TipoDocumento): string {
-    return `Formato: ${this.mensajes.formatoEsperado(`numeroDocumento.${tipo}`)}`;
+    const clave = `numeroDocumento.${tipo}`;
+    return `Formato: ${this.mensajes.formatoEsperado(clave)}`;
   }
 }
