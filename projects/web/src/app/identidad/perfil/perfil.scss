@@ -92,6 +92,7 @@ mat-error {
 
 // CA1: EXI-USU-02, con el color principal del tema
 .exito {
+  display: block; // <output> va en línea por defecto
   margin: 0 0 16px;
   padding: 12px 16px;
   border-radius: 10px;

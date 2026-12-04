@@ -274,7 +274,8 @@ describe('Perfil', () => {
     }
 
     function exito(): string | undefined {
-      return pagina.querySelector('[role="status"]')?.textContent?.trim();
+      // <output> tiene el rol status sin escribirlo (S6819 de Sonar)
+      return pagina.querySelector('output.exito')?.textContent?.trim();
     }
 
     function boton(): HTMLButtonElement {
@@ -436,5 +437,27 @@ describe('Perfil', () => {
       expect(campo('nombre').value).toBe('Santiago Ramírez Gómez');
       expect(boton().disabled).toBe(false);
     });
+  });
+});
+
+describe('Perfil con un token que no se puede leer', () => {
+  it('AG-10: no pide el perfil y muestra ERR-GEN-07', async () => {
+    localStorage.clear();
+    localStorage.setItem('canchaya.token', 'no-es-un-jwt');
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/mi-perfil');
+    harness.detectChanges();
+
+    backend.expectNone(() => true);
+    expect(harness.routeNativeElement!.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      TestBed.inject(MensajesService).texto('ERR-GEN-07'),
+    );
+    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+    localStorage.clear();
   });
 });

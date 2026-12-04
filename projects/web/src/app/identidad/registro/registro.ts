@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,8 +9,8 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { MensajesService } from '../../core/mensajes.service';
-import { RespuestaError } from '../../core/modelos';
-import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
+import { mensajeDeCampo, mostrarErroresDelBackend } from '../../core/errores-formulario';
+import { formato, formatoCorreo, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { CodigoPais, INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO, paisDe, unirCelular } from '../indicativos-celular';
 import { TIPOS_DOCUMENTO, TipoDocumento } from '../tipos-documento';
 import { RUTA_INICIO_SESION } from '../sesion.service';
@@ -45,9 +44,8 @@ const CAMPO_POR_CODIGO: Record<string, Campo> = {
 
 // Las mismas expresiones de SolicitudRegistro en el backend: aquí solo guían al usuario (AC-03.1)
 const FORMATO_NOMBRE = /^[\p{L} ]+$/u;
-const FORMATO_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // El indicativo va en su selector: el campo lleva solo los dígitos del número (P2 y P3 de HU1-formato-celular)
-const FORMATO_NUMERO_CELULAR = /^[0-9]+$/;
+const FORMATO_NUMERO_CELULAR = /^\d+$/;
 
 /**
  * Pantalla «Crear cuenta» (HU1). Las validaciones solo guían al usuario antes de enviar y repiten las
@@ -95,7 +93,7 @@ export class Registro {
     }),
     correoElectronico: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, sinSoloEspacios, formato(FORMATO_CORREO), longitud(5, 150)],
+      validators: [Validators.required, sinSoloEspacios, formatoCorreo, longitud(5, 150)],
     }),
     // P2: solo obligatoria; la longitud mínima (PAR-USU-01) y la composición las decide el backend
     contrasena: new FormControl('', { nonNullable: true, validators: [Validators.required, sinSoloEspacios] }),
@@ -193,56 +191,16 @@ export class Registro {
       });
   }
 
-  /** CA7: el mensaje del primer error del campo, en el orden del backend (01, 02, 03). */
+  /** CA7: el mensaje del primer error del campo (core/errores-formulario.ts). */
   protected mensajeError(campo: Campo): string {
-    const errores = this.formulario.controls[campo].errors;
-    if (!errores) {
-      return '';
-    }
-    // El mensaje del backend, tal como llega (CA8)
-    if (errores['servidor']) {
-      return errores['servidor'] as string;
-    }
-    if (errores['required'] || errores['obligatorio']) {
-      return this.mensajes.obligatorio(campo);
-    }
-    if (errores['formato']) {
-      // P3 de HU1-formato-celular: el campo del celular lleva solo el número, sin el indicativo
-      return campo === 'numeroCelular'
-        ? this.mensajes.texto(
-            'ERR-GEN-02',
-            this.mensajes.nombreCampo('numeroCelular'),
-            this.mensajes.formatoEsperado('numeroCelularSinIndicativo'),
-          )
-        : this.mensajes.formatoInvalido(campo);
-    }
-    if (errores['longitud']) {
-      const { minimo, maximo } = errores['longitud'] as { minimo: number; maximo: number };
-      return this.mensajes.longitud(campo, minimo, maximo);
-    }
-    return '';
+    // El campo del celular lleva solo el número, sin el indicativo (P3 de HU1-formato-celular)
+    const formatoEsperado = campo === 'numeroCelular' ? 'numeroCelularSinIndicativo' : campo;
+    return mensajeDeCampo(this.mensajes, campo, this.formulario.controls[campo].errors, formatoEsperado);
   }
 
-  /** Cada mensaje junto a su campo (el `campo` del 400 o la tabla de P4); los demás, en el aviso. */
+  /** Cada mensaje junto a su campo (el `campo` del 400 o CAMPO_POR_CODIGO); los demás, en el aviso. */
   private mostrarError(error: unknown): void {
-    const errores = error instanceof HttpErrorResponse ? (error.error as RespuestaError | null)?.errores : undefined;
-    if (!errores?.length) {
-      this.aviso.set(this.mensajes.texto('ERR-GEN-07'));
-      return;
-    }
-
-    const generales: string[] = [];
-    for (const { codigo, campo, mensaje } of errores) {
-      const nombre = campo ?? CAMPO_POR_CODIGO[codigo];
-      const control = nombre ? this.formulario.get(nombre) : null;
-      if (control) {
-        control.setErrors({ servidor: mensaje });
-        control.markAsTouched();
-      } else {
-        generales.push(mensaje);
-      }
-    }
-    this.aviso.set(generales.length ? generales.join(' ') : null);
+    this.aviso.set(mostrarErroresDelBackend(this.formulario, error, CAMPO_POR_CODIGO, this.mensajes));
   }
 
   /** El país elegido en el selector, con su indicativo y su bandera. */
@@ -252,11 +210,13 @@ export class Registro {
 
   /** CA14: «Formato: …» del país elegido, tomado del catálogo. */
   protected ayudaCelular(codigo: CodigoPais): string {
-    return `Formato: ${this.mensajes.formatoEsperado(`numeroCelular.${codigo}`)}`;
+    const clave = `numeroCelular.${codigo}`;
+    return `Formato: ${this.mensajes.formatoEsperado(clave)}`;
   }
 
   /** P1: «Formato: …» del tipo elegido, tomado del catálogo. */
   protected ayudaDocumento(tipo: TipoDocumento): string {
-    return `Formato: ${this.mensajes.formatoEsperado(`numeroDocumento.${tipo}`)}`;
+    const clave = `numeroDocumento.${tipo}`;
+    return `Formato: ${this.mensajes.formatoEsperado(clave)}`;
   }
 }
