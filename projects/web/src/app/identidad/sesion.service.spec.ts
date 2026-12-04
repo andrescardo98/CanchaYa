@@ -5,6 +5,12 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SesionService } from './sesion.service';
 
+/** Un JWT como el que firma el backend: encabezado.carga.firma, cada parte en base64url. La firma no se revisa aquí. */
+function token(carga: object): string {
+  const base64url = (texto: string) => btoa(texto).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${base64url('{"alg":"RS256"}')}.${base64url(JSON.stringify(carga))}.firma`;
+}
+
 // El backend es SesionController (POST /api/sesiones); aquí lo reemplaza HttpTestingController
 describe('SesionService', () => {
   let sesion: SesionService;
@@ -92,5 +98,22 @@ describe('SesionService', () => {
     expect(sesion.haySesion()).toBe(false);
     expect(sesion.rol()).toBeNull();
     expect(localStorage.length).toBe(0);
+  });
+
+  // HU3, P1: el id del usuario de la sesión, para pedir y guardar su perfil
+  it('HU3 CA1: idUsuario devuelve el sub del token guardado', () => {
+    localStorage.setItem('canchaya.token', token({ sub: '5b1d6f0e-3c2a-4f7e-9a1b-2c3d4e5f6a7b', rol: 'JUGADOR' }));
+
+    expect(sesion.idUsuario()).toBe('5b1d6f0e-3c2a-4f7e-9a1b-2c3d4e5f6a7b');
+  });
+
+  it('HU3 CA1: sin sesión, o con un token que no se puede leer, idUsuario devuelve null', () => {
+    expect(sesion.idUsuario()).toBeNull();
+
+    localStorage.setItem('canchaya.token', 'no-es-un-jwt');
+    expect(sesion.idUsuario()).toBeNull();
+
+    localStorage.setItem('canchaya.token', token({ rol: 'JUGADOR' }));
+    expect(sesion.idUsuario()).toBeNull();
   });
 });

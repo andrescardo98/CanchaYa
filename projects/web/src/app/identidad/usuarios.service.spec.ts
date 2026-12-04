@@ -3,9 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DatosRegistro, UsuariosService } from './usuarios.service';
+import { DatosPerfil, DatosRegistro, Perfil, UsuariosService } from './usuarios.service';
 
-// El backend es UsuarioController (POST /api/usuarios y GET /api/usuarios/correo-disponible);
+// El backend es UsuarioController (POST /api/usuarios, GET /api/usuarios/correo-disponible y,
+// para HU3, GET y PUT /api/usuarios/{id});
 // aquí lo reemplaza HttpTestingController
 describe('UsuariosService', () => {
   let usuarios: UsuariosService;
@@ -107,5 +108,70 @@ describe('UsuariosService', () => {
       });
 
     expect(await respuesta).toBe('Ya existe una cuenta registrada con este correo electrónico.');
+  });
+
+  describe('HU3 · perfil', () => {
+    const id = '5b1d6f0e-3c2a-4f7e-9a1b-2c3d4e5f6a7b';
+    const perfil: Perfil = {
+      id,
+      nombre: 'Santiago Ramírez',
+      correoElectronico: 'santiago@correo.com',
+      numeroCelular: '+573004567812',
+      tipoDocumento: 'CC',
+      numeroDocumento: '1036654321',
+      rol: 'JUGADOR',
+    };
+    const cambios: DatosPerfil = {
+      nombre: '  Santiago Ramírez Gómez ',
+      correoElectronico: ' santiago.ramirez@correo.com ',
+      numeroCelular: ' +573001112233 ',
+      nuevaContrasena: ' Clave2026 ',
+    };
+
+    it('CA1: consultarPerfil pide GET /usuarios/{id} y devuelve el perfil', async () => {
+      const respuesta = firstValueFrom(usuarios.consultarPerfil(id));
+
+      const peticion = backend.expectOne(`${environment.apiUrl}/usuarios/${id}`);
+      expect(peticion.request.method).toBe('GET');
+      peticion.flush({ perfil });
+
+      expect(await respuesta).toEqual(perfil);
+    });
+
+    it('CA1: actualizarPerfil hace PUT /usuarios/{id} con los datos recortados, menos la contraseña, sin documento ni rol (P4)', async () => {
+      const respuesta = firstValueFrom(usuarios.actualizarPerfil(id, cambios));
+
+      const peticion = backend.expectOne(`${environment.apiUrl}/usuarios/${id}`);
+      expect(peticion.request.method).toBe('PUT');
+      // AG-06: como SolicitudActualizarPerfil, se recorta todo menos la contraseña
+      expect(peticion.request.body).toEqual({
+        nombre: 'Santiago Ramírez Gómez',
+        correoElectronico: 'santiago.ramirez@correo.com',
+        numeroCelular: '+573001112233',
+        nuevaContrasena: ' Clave2026 ',
+      });
+      const actualizado = { ...perfil, nombre: 'Santiago Ramírez Gómez' };
+      peticion.flush({ codigo: 'EXI-USU-02', mensaje: 'Su perfil se actualizó correctamente.', perfil: actualizado });
+
+      expect(await respuesta).toEqual({ mensaje: 'Su perfil se actualizó correctamente.', perfil: actualizado });
+    });
+
+    it('CA4: con la nueva contraseña vacía no envía nuevaContrasena', () => {
+      usuarios.actualizarPerfil(id, { ...cambios, nuevaContrasena: '' }).subscribe();
+
+      const peticion = backend.expectOne(`${environment.apiUrl}/usuarios/${id}`);
+      expect(peticion.request.body).not.toHaveProperty('nuevaContrasena');
+      peticion.flush({ codigo: 'EXI-USU-02', mensaje: 'ok', perfil });
+    });
+
+    it('CA6: deja pasar el error del backend para que la pantalla lo muestre', async () => {
+      const respuesta = firstValueFrom(usuarios.consultarPerfil(id));
+      backend.expectOne(`${environment.apiUrl}/usuarios/${id}`).flush(
+        { errores: [{ codigo: 'ERR-USU-09', mensaje: 'No tiene permiso para modificar el perfil de otro usuario.' }] },
+        { status: 403, statusText: 'Forbidden' },
+      );
+
+      await expect(respuesta).rejects.toMatchObject({ status: 403 });
+    });
   });
 });

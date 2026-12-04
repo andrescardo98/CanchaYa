@@ -1,5 +1,5 @@
 import catalogo from '../core/catalogo-mensajes.json';
-import { INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO } from './indicativos-celular';
+import { INDICATIVOS_CELULAR, INDICATIVO_POR_DEFECTO, separarCelular, unirCelular } from './indicativos-celular';
 
 const formatos: Record<string, string> = catalogo.formatos;
 
@@ -39,5 +39,36 @@ describe('INDICATIVOS_CELULAR', () => {
         }
       }
     }
+  });
+});
+
+describe('unirCelular y separarCelular', () => {
+  // Un número válido de cada país (PAR-USU-13), como lo guarda el backend
+  const ejemplos = [
+    ['CO', '3004567812'],
+    ['VE', '4121234567'],
+    ['EC', '991234567'],
+    ['PE', '912345678'],
+    ['PA', '61234567'],
+    ['MX', '5512345678'],
+    ['US', '2025550123'],
+    ['ES', '612345678'],
+    ['AR', '91123456789'],
+  ] as const;
+
+  it('HU1 CA14, HU3 CA9: unirCelular pone el + y el indicativo del país antes del número', () => {
+    expect(unirCelular('CO', '3004567812')).toBe('+573004567812');
+    expect(unirCelular('US', ' 2025550123 ')).toBe('+12025550123');
+  });
+
+  it('HU3 CA1: separarCelular devuelve el país y el número sin indicativo, para cada país', () => {
+    for (const [codigo, numero] of ejemplos) {
+      const completo = unirCelular(codigo, numero);
+      expect(separarCelular(completo)).toEqual({ indicativo: codigo, numero });
+    }
+  });
+
+  it('HU3 P6: un celular sin indicativo admitido queda en Colombia, con los dígitos sin el +', () => {
+    expect(separarCelular('+3005697411')).toEqual({ indicativo: 'CO', numero: '3005697411' });
   });
 });
