@@ -1,6 +1,7 @@
 // Primero el celular (AG-21): la tarjeta ocupa el ancho, todo va en una columna y el botón ocupa
-// el ancho. En el computador queda centrada con un ancho máximo, el correo y el celular en una
-// fila, los datos de solo lectura en otra y el botón a la izquierda, como en el prototipo «03 Mi perfil».
+// el ancho. En el computador queda centrada con un ancho máximo, el documento y el rol en una fila
+// y el botón a la izquierda, como en el prototipo «03 Mi perfil». El correo y el celular van cada
+// uno en su fila, como en el registro: con el selector de indicativo no caben juntos sin cortar el número.
 .perfil {
   max-width: 610px;
   margin: 0 auto;
@@ -18,11 +19,6 @@ h1 {
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 20px;
   background-color: var(--mat-sys-surface-container-lowest);
-}
-
-.fila {
-  display: flex;
-  flex-direction: column;
 }
 
 mat-error {
@@ -67,25 +63,11 @@ mat-error {
   box-shadow: 0 0 0 1px var(--mat-sys-outline-variant);
 }
 
-// --- CA5: documento y rol, solo para leer --------------------------------------------------
+// --- CA5: documento y rol, como texto y no como campos -------------------------------------
 .solo-lectura {
-  margin: 0 0 16px;
-  padding: 16px;
-  border-radius: 14px;
-  background-color: var(--mat-sys-surface-container);
-}
-
-.solo-lectura__titulo {
-  margin: 0 0 12px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-medium);
-  text-transform: uppercase;
-}
-
-.solo-lectura__datos {
   display: grid;
-  gap: 12px;
-  margin: 0;
+  gap: 16px;
+  margin: 0 0 24px;
 
   dt {
     color: var(--mat-sys-on-surface-variant);
@@ -93,9 +75,8 @@ mat-error {
   }
 
   dd {
-    margin: 0;
+    margin: 4px 0 0;
     font: var(--mat-sys-body-large);
-    font-weight: 500;
   }
 }
 
@@ -124,17 +105,7 @@ button {
 }
 
 @media (min-width: 600px) {
-  .fila {
-    flex-direction: row;
-    gap: 16px;
-
-    > * {
-      flex: 1;
-      min-width: 0;
-    }
-  }
-
-  .solo-lectura__datos {
+  .solo-lectura {
     grid-template-columns: 1fr 1fr;
   }
 

@@ -107,9 +107,9 @@ describe('Perfil', () => {
     harness.detectChanges();
   }
 
-  /** El título y cada rótulo con su valor del recuadro de solo lectura, separados por un espacio. */
+  /** Cada rótulo con su valor de los datos de solo lectura, separados por un espacio. */
   function soloLectura(): string {
-    return [...pagina.querySelectorAll('.solo-lectura h2, .solo-lectura dt, .solo-lectura dd')]
+    return [...pagina.querySelectorAll('.solo-lectura dt, .solo-lectura dd')]
       .map((elemento) => elemento.textContent?.trim())
       .join(' ');
   }
@@ -169,10 +169,9 @@ describe('Perfil', () => {
   });
 
   describe('CA5: documento y rol', () => {
-    it('CA5: se muestran solo para leer, en «No se pueden modificar»', async () => {
+    it('CA5: se muestran solo para leer, como texto', async () => {
       await cargar({ ...PERFIL, rol: 'ADMINISTRADOR_CANCHA' });
 
-      expect(soloLectura()).toContain('No se pueden modificar');
       expect(soloLectura()).toContain('Documento CC 1036654321');
       expect(soloLectura()).toContain('Rol Administrador de cancha');
       // P2: la fecha de registro no se muestra (AG-14)

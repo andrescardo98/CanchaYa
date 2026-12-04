@@ -9,56 +9,53 @@
         <mat-error>{{ mensajeError('nombre') }}</mat-error>
       </mat-form-field>
 
-      <!-- En el computador, el correo y el celular van en la misma fila, como en el prototipo -->
-      <div class="fila">
-        <mat-form-field class="correo">
-          <mat-label>Correo electrónico</mat-label>
-          <input
-            matInput
-            formControlName="correoElectronico"
-            type="email"
-            autocomplete="email"
-            [errorStateMatcher]="soloTocados"
-          />
-          <mat-error>{{ mensajeError('correoElectronico') }}</mat-error>
+      <mat-form-field>
+        <mat-label>Correo electrónico</mat-label>
+        <input
+          matInput
+          formControlName="correoElectronico"
+          type="email"
+          autocomplete="email"
+          [errorStateMatcher]="soloTocados"
+        />
+        <mat-error>{{ mensajeError('correoElectronico') }}</mat-error>
+      </mat-form-field>
+
+      <!-- CA9: el indicativo en su selector, con la bandera, y al lado el número sin indicativo -->
+      <div class="celular">
+        <mat-form-field class="celular__indicativo">
+          <mat-label>Indicativo</mat-label>
+          <mat-select formControlName="indicativo" panelWidth="" aria-label="Indicativo del país">
+            <mat-select-trigger>
+              <span class="pais">
+                <img class="bandera" [src]="pais(indicativo()).bandera" alt="" />
+                +{{ pais(indicativo()).indicativo }}
+              </span>
+            </mat-select-trigger>
+            @for (opcion of indicativos; track opcion.codigo) {
+              <mat-option [value]="opcion.codigo">
+                <span class="pais">
+                  <img class="bandera" [src]="opcion.bandera" alt="" />
+                  {{ opcion.pais }} <span class="pais__indicativo">+{{ opcion.indicativo }}</span>
+                </span>
+              </mat-option>
+            }
+          </mat-select>
         </mat-form-field>
 
-        <!-- CA9: el indicativo en su selector, con la bandera, y al lado el número sin indicativo -->
-        <div class="celular">
-          <mat-form-field class="celular__indicativo">
-            <mat-label>Indicativo</mat-label>
-            <mat-select formControlName="indicativo" panelWidth="" aria-label="Indicativo del país">
-              <mat-select-trigger>
-                <span class="pais">
-                  <img class="bandera" [src]="pais(indicativo()).bandera" alt="" />
-                  +{{ pais(indicativo()).indicativo }}
-                </span>
-              </mat-select-trigger>
-              @for (opcion of indicativos; track opcion.codigo) {
-                <mat-option [value]="opcion.codigo">
-                  <span class="pais">
-                    <img class="bandera" [src]="opcion.bandera" alt="" />
-                    {{ opcion.pais }} <span class="pais__indicativo">+{{ opcion.indicativo }}</span>
-                  </span>
-                </mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field class="celular__numero">
-            <mat-label>Número de celular</mat-label>
-            <input
-              matInput
-              formControlName="numeroCelular"
-              type="tel"
-              inputmode="numeric"
-              autocomplete="tel-national"
-              [errorStateMatcher]="soloTocados"
-            />
-            <mat-hint>{{ ayudaCelular(indicativo()) }}</mat-hint>
-            <mat-error>{{ mensajeError('numeroCelular') }}</mat-error>
-          </mat-form-field>
-        </div>
+        <mat-form-field class="celular__numero">
+          <mat-label>Número de celular</mat-label>
+          <input
+            matInput
+            formControlName="numeroCelular"
+            type="tel"
+            inputmode="numeric"
+            autocomplete="tel-national"
+            [errorStateMatcher]="soloTocados"
+          />
+          <mat-hint>{{ ayudaCelular(indicativo()) }}</mat-hint>
+          <mat-error>{{ mensajeError('numeroCelular') }}</mat-error>
+        </mat-form-field>
       </div>
 
       <!-- CA4: vacía conserva la contraseña actual. AG-13: campo oculto -->
@@ -76,19 +73,16 @@
       </mat-form-field>
 
       <!-- CA5: el documento y el rol no son campos del formulario. P2: sin la fecha de registro (AG-14) -->
-      <section class="solo-lectura" aria-labelledby="titulo-solo-lectura">
-        <h2 id="titulo-solo-lectura" class="solo-lectura__titulo">No se pueden modificar</h2>
-        <dl class="solo-lectura__datos">
-          <div>
-            <dt>Documento</dt>
-            <dd>{{ datos.tipoDocumento }} {{ datos.numeroDocumento }}</dd>
-          </div>
-          <div>
-            <dt>Rol</dt>
-            <dd>{{ nombreRol[datos.rol] }}</dd>
-          </div>
-        </dl>
-      </section>
+      <dl class="solo-lectura">
+        <div>
+          <dt>Documento</dt>
+          <dd>{{ datos.tipoDocumento }} {{ datos.numeroDocumento }}</dd>
+        </div>
+        <div>
+          <dt>Rol</dt>
+          <dd>{{ nombreRol[datos.rol] }}</dd>
+        </div>
+      </dl>
 
       @if (aviso(); as texto) {
         <p class="aviso" role="alert">{{ texto }}</p>
