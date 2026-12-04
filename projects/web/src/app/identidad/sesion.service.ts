@@ -49,6 +49,24 @@ export class SesionService {
     return localStorage.getItem(CLAVE_ROL) as Rol | null;
   }
 
+  /**
+   * HU3 (P1): el id del usuario de la sesión, que el backend pone en el `sub` del token. Solo lee la
+   * parte del medio del JWT (base64url); no revisa la firma ni si venció: eso lo hace el backend, que
+   * además rechaza un id que no sea el del token (política 9). null si no hay sesión o no se puede leer.
+   */
+  idUsuario(): string | null {
+    const carga = this.token()?.split('.')[1];
+    if (!carga) {
+      return null;
+    }
+    try {
+      const datos = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown };
+      return typeof datos.sub === 'string' ? datos.sub : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Solo dice si hay un token guardado; si ya venció, lo sabrá el backend (P2). */
   haySesion(): boolean {
     return this.token() !== null;

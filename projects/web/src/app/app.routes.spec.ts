@@ -18,6 +18,10 @@ describe('rutas', () => {
     expect(ruta('/administracion')?.canActivate).toContain(sesionGuard);
   });
 
+  it('HU3 AG-11: /mi-perfil exige sesión', () => {
+    expect(ruta('/mi-perfil')?.canActivate).toContain(sesionGuard);
+  });
+
   it('AG-11: /canchas, /iniciar-sesion y /registro no exigen sesión', () => {
     expect(ruta('/canchas')?.canActivate).toBeUndefined();
     for (const url of ['/iniciar-sesion', '/registro']) {
