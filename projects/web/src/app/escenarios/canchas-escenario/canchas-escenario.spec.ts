@@ -4,6 +4,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeEsCo from '@angular/common/locales/es-CO';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -15,6 +17,7 @@ const ESCENARIO_ID = '6f1c2a34-0000-4000-8000-000000000001';
 const URL_ESCENARIO = `${environment.apiUrl}/escenarios/${ESCENARIO_ID}`;
 const URL_CANCHAS = `${URL_ESCENARIO}/canchas`;
 const URL_TIPOS = `${environment.apiUrl}/tipos-cancha`;
+const URL_NOMBRE_DISPONIBLE = `${URL_CANCHAS}/nombre-disponible`;
 const ESPACIO_FIJO = String.fromCharCode(0xa0);
 
 const TIPOS: TipoCancha[] = [
@@ -154,5 +157,161 @@ describe('CanchasEscenario', () => {
     canceladas(URL_CANCHAS, URL_TIPOS);
 
     expect(texto('.aviso')).toBe(mensajes.texto('ERR-GEN-07'));
+  });
+
+  describe('formulario «Nueva cancha»', () => {
+    beforeEach(() => cargar());
+
+    function campo(nombre: string): HTMLInputElement {
+      return pagina.querySelector(`input[formcontrolname="${nombre}"]`)!;
+    }
+
+    /** El mensaje de error del mat-form-field que contiene el campo. */
+    function error(nombre: string): string | undefined {
+      return pagina
+        .querySelector(`[formcontrolname="${nombre}"]`)!
+        .closest('mat-form-field')!
+        .querySelector('mat-error')
+        ?.textContent?.trim();
+    }
+
+    /** Escribe y sale del campo (AG-02). */
+    function escribir(nombre: string, valor: string) {
+      const input = campo(nombre);
+      input.value = valor;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+      harness.detectChanges();
+    }
+
+    function registrar() {
+      pagina.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+      harness.detectChanges();
+    }
+
+    function selectorTipo() {
+      return TestbedHarnessEnvironment.loader(harness.fixture).getHarness(
+        MatSelectHarness.with({ selector: '[formcontrolname="tipoCanchaId"]' }),
+      );
+    }
+
+    /** CA8: la consulta que hace la pantalla al salir del nombre. */
+    function consultaNombre(nombre: string) {
+      return backend.expectOne((p) => p.url === URL_NOMBRE_DISPONIBLE && p.params.get('nombre') === nombre);
+    }
+
+    it('CA2: con el formulario vacío no envía nada y muestra ERR-GEN-01 en los tres campos a la vez', () => {
+      registrar();
+
+      expect(error('nombre')).toBe(mensajes.obligatorio('nombre'));
+      expect(error('tipoCanchaId')).toBe(mensajes.obligatorio('tipoCanchaId'));
+      expect(error('precioHora')).toBe(mensajes.obligatorio('precioHora'));
+      backend.expectNone(URL_CANCHAS);
+    });
+
+    it('CA9: al salir del nombre muestra ERR-GEN-01 si solo tiene espacios y ERR-GEN-03 si pasa de 50 caracteres', () => {
+      escribir('nombre', '   ');
+      expect(error('nombre')).toBe(mensajes.obligatorio('nombre'));
+
+      escribir('nombre', 'C'.repeat(51));
+      expect(error('nombre')).toBe(mensajes.longitud('nombre', 1, 50));
+    });
+
+    it('CA9: al salir del precio muestra ERR-GEN-01 si está vacío y ERR-GEN-02 si no cumple el formato', () => {
+      escribir('precioHora', '');
+      expect(error('precioHora')).toBe(mensajes.obligatorio('precioHora'));
+
+      for (const valor of ['80.5.0', '123456789', '80000.123', 'ochenta mil', '80.000,00']) {
+        escribir('precioHora', valor);
+        expect(error('precioHora'), valor).toBe(mensajes.formatoInvalido('precioHora'));
+      }
+
+      escribir('precioHora', '80000.50');
+      expect(error('precioHora')).toBeUndefined();
+    });
+
+    it('CA9: al salir del tipo sin elegir uno muestra ERR-GEN-01', async () => {
+      const tipo = await selectorTipo();
+      await tipo.focus();
+      await tipo.blur();
+      harness.detectChanges();
+
+      expect(error('tipoCanchaId')).toBe(mensajes.obligatorio('tipoCanchaId'));
+    });
+
+    it('CA7: un precio menor o igual a cero muestra ERR-CAN-05 al salir del campo y no se envía', () => {
+      for (const valor of ['0', '0.00', '-5']) {
+        escribir('precioHora', valor);
+        expect(error('precioHora'), valor).toBe(mensajes.texto('ERR-CAN-05'));
+      }
+
+      registrar();
+      backend.expectNone(URL_CANCHAS);
+    });
+
+    it('CA10: el selector lista los tipos del catálogo por su nombre, sin opciones para crear ni editar', async () => {
+      const tipo = await selectorTipo();
+      await tipo.open();
+      const opciones = await tipo.getOptions();
+
+      expect(await Promise.all(opciones.map((o) => o.getText()))).toEqual(['Fútbol 5', 'Fútbol 7']);
+    });
+
+    describe('CA8: nombre repetido al salir del campo', () => {
+      const yaExiste = 'Ya existe una cancha llamada Cancha 1 en este escenario.';
+
+      it('muestra ERR-CAN-03 junto al nombre tal como llega', () => {
+        escribir('nombre', ' Cancha 1 ');
+        consultaNombre('Cancha 1').flush({ disponible: false, codigo: 'ERR-CAN-03', mensaje: yaExiste });
+        harness.detectChanges();
+
+        expect(error('nombre')).toBe(yaExiste);
+      });
+
+      it('no muestra nada si el nombre está libre o si la consulta falla', () => {
+        escribir('nombre', 'Cancha 5');
+        consultaNombre('Cancha 5').flush({ disponible: true });
+        harness.detectChanges();
+        expect(error('nombre')).toBeUndefined();
+
+        escribir('nombre', 'Cancha 6');
+        consultaNombre('Cancha 6').error(new ProgressEvent('error'));
+        harness.detectChanges();
+        expect(error('nombre')).toBeUndefined();
+      });
+
+      it('no consulta si el nombre no pasó ERR-GEN-01 y 03', () => {
+        escribir('nombre', '  ');
+        escribir('nombre', 'C'.repeat(51));
+
+        backend.expectNone((p) => p.url === URL_NOMBRE_DISPONIBLE);
+      });
+
+      it('ignora la respuesta si el usuario ya cambió el nombre', () => {
+        escribir('nombre', 'Cancha 1');
+        const consulta = consultaNombre('Cancha 1');
+        const input = campo('nombre');
+        input.value = 'Cancha 9';
+        input.dispatchEvent(new Event('input'));
+
+        consulta.flush({ disponible: false, codigo: 'ERR-CAN-03', mensaje: yaExiste });
+        harness.detectChanges();
+
+        expect(error('nombre')).toBeUndefined();
+      });
+
+      it('el mensaje se quita al cambiar el nombre', () => {
+        escribir('nombre', 'Cancha 1');
+        consultaNombre('Cancha 1').flush({ disponible: false, codigo: 'ERR-CAN-03', mensaje: yaExiste });
+        harness.detectChanges();
+
+        const input = campo('nombre');
+        input.value = 'Cancha 10';
+        input.dispatchEvent(new Event('input'));
+        harness.detectChanges();
+
+        expect(error('nombre')).toBeUndefined();
+      });
+    });
   });
 });

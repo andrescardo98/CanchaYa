@@ -103,6 +103,25 @@ td.mat-mdc-cell {
   font: var(--mat-sys-body-medium);
 }
 
+// --- Formulario «Nueva cancha» --------------------------------------------------------------
+.nueva-cancha {
+  display: flex;
+  flex-direction: column;
+
+  h2 {
+    margin-bottom: 8px;
+  }
+
+  mat-error {
+    font: var(--mat-sys-body-small);
+  }
+
+  button {
+    width: 100%;
+    margin-top: 16px;
+  }
+}
+
 // Error al abrir la pantalla (P2) o ERR-GEN-07 (AG-10), como en las pantallas de identidad
 .aviso {
   margin: 0 0 16px;

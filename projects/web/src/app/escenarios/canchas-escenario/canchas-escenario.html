@@ -54,6 +54,55 @@
           </table>
         </div>
       </section>
+
+      <!-- CA1 a CA10: formulario «Nueva cancha» -->
+      <form
+        class="tarjeta nueva-cancha"
+        [formGroup]="formulario"
+        (ngSubmit)="registrar()"
+        aria-labelledby="titulo-nueva-cancha"
+        novalidate
+      >
+        <h2 id="titulo-nueva-cancha">Nueva cancha</h2>
+
+        <mat-form-field>
+          <mat-label>Nombre</mat-label>
+          <input
+            matInput
+            formControlName="nombre"
+            placeholder="Ej.: Cancha 4"
+            [errorStateMatcher]="soloTocados"
+            (blur)="verificarNombre()"
+          />
+          <mat-hint>Único dentro del escenario.</mat-hint>
+          <mat-error>{{ mensajeError('nombre') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Tipo de cancha</mat-label>
+          <!-- CA10: solo los tipos del catálogo, sin opciones para crearlos ni editarlos -->
+          <mat-select formControlName="tipoCanchaId" placeholder="Seleccione…" [errorStateMatcher]="soloTocados">
+            @for (tipo of tipos(); track tipo.id) {
+              <mat-option [value]="tipo.id">{{ tipo.nombre }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ mensajeError('tipoCanchaId') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Precio por hora (COP)</mat-label>
+          <input
+            matInput
+            formControlName="precioHora"
+            inputmode="decimal"
+            placeholder="80000"
+            [errorStateMatcher]="soloTocados"
+          />
+          <mat-error>{{ mensajeError('precioHora') }}</mat-error>
+        </mat-form-field>
+
+        <button mat-flat-button type="submit"><span aria-hidden="true">+</span> Registrar cancha</button>
+      </form>
     </div>
   }
 </section>
