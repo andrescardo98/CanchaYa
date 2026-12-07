@@ -80,7 +80,7 @@ Fuera del código de la aplicación cambia `scripts/exportar_docs.py`, para que 
 - **Componentes y servicio:**
   - `escenarios/canchas.service.ts`: `listar(escenarioId)`, `registrar(escenarioId, datos)` (recorta el nombre, AG-06, y devuelve el `mensaje`), `nombreDisponible(escenarioId, nombre)` (null si está libre; si no, el `mensaje` de ERR-CAN-03) y `tiposCancha()`.
   - `escenarios/escenarios.service.ts`: `consultar(id)` para el encabezado (P2).
-  - `escenarios/canchas-escenario/canchas-escenario.{ts,html,scss,spec.ts}`: el componente de la pantalla. Se borra `escenarios/.gitkeep`.
+  - `escenarios/canchas-escenario/canchas-escenario.{ts,html,scss,spec.ts}`: el componente de la pantalla. Se borra `escenarios/.gitkeep`. Los mensajes de los campos y los errores del backend usan los ayudantes compartidos de `core/errores-formulario.ts` (`mensajeDeCampo`, `erroresDe` y `mostrarErroresDelBackend`, de HU1 y HU3); la pantalla solo agrega lo propio de HU6: ERR-CAN-05 al salir del precio y la consulta de CA8.
   - Angular Material: `mat-table` para la lista, `mat-form-field` con `matInput` y `mat-select`, y `mat-flat-button`. Las tarjetas son contenedores con el estilo de las pantallas de identidad (`.tarjeta`), no `mat-card`. El «+» del botón y la flecha de «‹ Mis escenarios» son caracteres de texto, no `mat-icon`: la aplicación no carga una fuente de íconos. En el celular la tabla se desplaza a lo ancho, como en el prototipo.
   - Precio con `CurrencyPipe` en pesos sin decimales (`$ 80.000`), con `LOCALE_ID` `es-CO` y `registerLocaleData` en `app.config.ts` (pendiente de `projects/web/AGENTS.md`, que se actualiza).
   - Estado de cada cancha y del escenario como etiqueta (verde si DISPONIBLE o ACTIVO, gris si no), con el texto del catálogo (P3).

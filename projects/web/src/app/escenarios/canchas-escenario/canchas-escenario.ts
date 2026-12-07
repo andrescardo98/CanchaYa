@@ -1,5 +1,4 @@
 import { CurrencyPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -10,8 +9,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { erroresDe, mensajeDeCampo, mostrarErroresDelBackend } from '../../core/errores-formulario';
 import { MensajesService } from '../../core/mensajes.service';
-import { RespuestaError } from '../../core/modelos';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { Cancha, CanchasService, TipoCancha } from '../canchas.service';
 import { EncabezadoEscenario, EscenariosService } from '../escenarios.service';
@@ -232,52 +231,17 @@ export class CanchasEscenario {
 
   /** Cada mensaje junto a su campo (el `campo` del 400 o CAMPO_POR_CODIGO); los demás, en el aviso. */
   private mostrarError(error: unknown): void {
-    const errores = error instanceof HttpErrorResponse ? (error.error as RespuestaError | null)?.errores : undefined;
-    if (!errores?.length) {
-      this.aviso.set(this.mensajes.texto('ERR-GEN-07'));
-      return;
-    }
-
-    const generales: string[] = [];
-    for (const { codigo, campo, mensaje } of errores) {
-      const nombre = campo ?? CAMPO_POR_CODIGO[codigo];
-      const control = nombre ? this.formulario.get(nombre) : null;
-      if (control) {
-        control.setErrors({ servidor: mensaje });
-        control.markAsTouched();
-      } else {
-        generales.push(mensaje);
-      }
-    }
-    this.aviso.set(generales.length ? generales.join(' ') : null);
-    // Los errores de los campos no son signals: sin zone.js hay que avisar que algo cambió
-    this.cambios.markForCheck();
+    this.aviso.set(mostrarErroresDelBackend(this.formulario, error, CAMPO_POR_CODIGO, this.mensajes));
   }
 
-  /** CA9: el mensaje del primer error del campo, en el orden del backend (01, 02, 03 y la política 5). */
+  /**
+   * CA9: el mensaje del primer error del campo, en el orden del backend (01, 02, 03). Lo propio de HU6
+   * va después: ERR-CAN-05 si el precio es menor o igual a cero (CA7, P5), que el ayudante no conoce.
+   */
   protected mensajeError(campo: Campo): string {
     const errores = this.formulario.controls[campo].errors;
-    if (!errores) {
-      return '';
-    }
-    // El mensaje del backend, tal como llega (CA8)
-    if (errores['servidor']) {
-      return errores['servidor'] as string;
-    }
-    if (errores['required'] || errores['obligatorio']) {
-      return this.mensajes.obligatorio(campo);
-    }
-    if (errores['formato']) {
-      return this.mensajes.formatoInvalido(campo);
-    }
-    if (errores['longitud']) {
-      const { minimo, maximo } = errores['longitud'] as { minimo: number; maximo: number };
-      return this.mensajes.longitud(campo, minimo, maximo);
-    }
-    if (errores['precioNoPositivo']) {
-      return this.mensajes.texto('ERR-CAN-05');
-    }
-    return '';
+    const mensaje = mensajeDeCampo(this.mensajes, campo, errores);
+    return mensaje || (errores?.['precioNoPositivo'] ? this.mensajes.texto('ERR-CAN-05') : '');
   }
 
   protected nombreTipo(tipoCanchaId: string): string {
@@ -288,9 +252,12 @@ export class CanchasEscenario {
     return ESTADOS_ACTIVOS.has(estado);
   }
 
-  /** Los mensajes del backend tal como llegan; si no hay `RespuestaError`, ERR-GEN-07 (AG-10). */
+  /**
+   * Errores fuera del formulario (al abrir la pantalla o al recargar la lista): los mensajes del backend
+   * tal como llegan; si no hay `RespuestaError`, ERR-GEN-07 (AG-10).
+   */
   private mensajeDelError(error: unknown): string {
-    const errores = error instanceof HttpErrorResponse ? (error.error as RespuestaError | null)?.errores : undefined;
+    const errores = erroresDe(error);
     return errores?.length ? errores.map((e) => e.mensaje).join(' ') : this.mensajes.texto('ERR-GEN-07');
   }
 }
