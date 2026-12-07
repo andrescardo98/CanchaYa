@@ -1,0 +1,88 @@
+<section class="administracion-escenarios">
+  <h1>Escenarios</h1>
+  <p class="apoyo">Revise los escenarios registrados y actívelos para que aparezcan en la búsqueda.</p>
+
+  <!-- CA1: un filtro a la vez; cada uno pide la lista al backend -->
+  <mat-chip-listbox
+    class="filtros"
+    aria-label="Filtrar por estado"
+    [value]="filtro()"
+    [hideSingleSelectionIndicator]="true"
+    (change)="filtrar($event)"
+  >
+    <mat-chip-option value="TODOS">Todos</mat-chip-option>
+    <mat-chip-option value="INACTIVO">Inactivos</mat-chip-option>
+    <mat-chip-option value="ACTIVO">Activos</mat-chip-option>
+  </mat-chip-listbox>
+
+  <!-- CA2, CA3: EXI-ESC-03 tal como llega -->
+  @if (exito(); as texto) {
+    <p class="exito" role="alert">{{ texto }}</p>
+  }
+
+  <!-- CA4 a CA7, AG-10: el mensaje tal como llega, o ERR-GEN-07 -->
+  @if (aviso(); as texto) {
+    <p class="aviso" role="alert">{{ texto }}</p>
+  }
+
+  @if (lista(); as escenarios) {
+    <!-- P5: en el celular la tabla se desplaza hacia los lados dentro de su contenedor -->
+    <div class="tabla">
+      <table mat-table [dataSource]="escenarios">
+        <ng-container matColumnDef="nombre">
+          <th mat-header-cell *matHeaderCellDef>Escenario</th>
+          <td mat-cell *matCellDef="let escenario">{{ escenario.nombre }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="ciudad">
+          <th mat-header-cell *matHeaderCellDef>Ciudad</th>
+          <td mat-cell *matCellDef="let escenario">{{ escenario.ciudad }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="propietario">
+          <th mat-header-cell *matHeaderCellDef>Propietario</th>
+          <td mat-cell *matCellDef="let escenario">{{ escenario.propietario }}</td>
+        </ng-container>
+
+        <!-- P9: el nombre visible del estado sale del catálogo -->
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let escenario">
+            <span class="etiqueta" [class.etiqueta--activo]="escenario.estado === 'ACTIVO'">
+              {{ mensajes.estado(escenario.estado) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- El botón según el estado que respondió el backend; deshabilitado mientras espera -->
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef><span class="oculto">Acción</span></th>
+          <td mat-cell *matCellDef="let escenario" class="acciones">
+            @if (escenario.estado === 'ACTIVO') {
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="enEspera().has(escenario.id)"
+                (click)="cambiarEstado(escenario)"
+              >
+                Inactivar
+              </button>
+            } @else {
+              <button
+                matButton="filled"
+                type="button"
+                [disabled]="enEspera().has(escenario.id)"
+                (click)="cambiarEstado(escenario)"
+              >
+                Activar
+              </button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let escenario; columns: columnas"></tr>
+      </table>
+    </div>
+  }
+</section>

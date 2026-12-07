@@ -1,5 +1,6 @@
 import { routes } from './app.routes';
 import { sesionGuard } from './core/sesion.guard';
+import { AdministracionEscenarios } from './escenarios/administracion-escenarios/administracion-escenarios';
 import { PAGINA_INICIO } from './identidad/pagina-inicio';
 
 function ruta(url: string) {
@@ -24,6 +25,18 @@ describe('rutas', () => {
     expect(hijas).toContain(':escenarioId/canchas');
     // La hija no repite el guard: Angular revisa primero el de la ruta padre
     expect(misEscenarios?.canActivate).toContain(sesionGuard);
+  });
+
+  it('HU13 (P6): /administracion lleva a /administracion/escenarios, que carga la administración de escenarios', async () => {
+    const hijas = ruta('/administracion')?.children ?? [];
+    expect(hijas.find((r) => r.path === '')).toMatchObject({
+      redirectTo: 'escenarios',
+      pathMatch: 'full',
+    });
+
+    const escenarios = hijas.find((r) => r.path === 'escenarios');
+    const componente = await escenarios?.loadComponent?.();
+    expect(componente).toBe(AdministracionEscenarios);
   });
 
   it('HU3 AG-11: /mi-perfil exige sesión', () => {

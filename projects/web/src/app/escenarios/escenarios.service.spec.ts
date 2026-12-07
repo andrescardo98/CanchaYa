@@ -3,7 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DatosRegistroEscenario, EscenariosService } from './escenarios.service';
+import {
+  DatosRegistroEscenario,
+  EscenarioAdministracion,
+  EscenariosService,
+} from './escenarios.service';
 
 // El backend es EscenarioController (POST /api/escenarios, multipart, de HU5, y GET /api/escenarios/{id},
 // de HU8); aquí lo reemplaza HttpTestingController
@@ -133,5 +137,74 @@ describe('EscenariosService', () => {
     });
 
     expect(await respuesta).toEqual({ id, nombre: 'Sintéticas San Antonio', estado: 'ACTIVO' });
+  });
+
+  // HU13: GET /api/escenarios?estado= y PATCH /api/escenarios/{id}/estado de EscenarioController
+  describe('administración (HU13)', () => {
+    const fila: EscenarioAdministracion = {
+      id: 'e1',
+      nombre: 'Canchas El Porvenir',
+      ciudad: 'Rionegro',
+      propietario: 'Carolina Ospina',
+      estado: 'INACTIVO',
+    };
+
+    it('CA1: sin filtro pide GET /escenarios sin «estado» y devuelve la lista tal como llega', async () => {
+      const lista = firstValueFrom(escenarios.listarAdministracion());
+
+      const peticion = backend.expectOne(`${environment.apiUrl}/escenarios`);
+      expect(peticion.request.method).toBe('GET');
+      expect(peticion.request.params.has('estado')).toBe(false);
+      peticion.flush([fila]);
+
+      expect(await lista).toEqual([fila]);
+    });
+
+    it('CA1: con filtro agrega ?estado=INACTIVO', () => {
+      escenarios.listarAdministracion('INACTIVO').subscribe();
+
+      const peticion = backend.expectOne(
+        (r) => r.url === `${environment.apiUrl}/escenarios` && r.params.get('estado') === 'INACTIVO',
+      );
+      expect(peticion.request.method).toBe('GET');
+      peticion.flush([fila]);
+    });
+
+    it('CA2, CA3: cambiarEstado hace PATCH /escenarios/{id}/estado con { estado } y devuelve el mensaje y el nuevo estado', async () => {
+      const respuesta = firstValueFrom(escenarios.cambiarEstado('e1', 'ACTIVO'));
+
+      const peticion = backend.expectOne(`${environment.apiUrl}/escenarios/e1/estado`);
+      expect(peticion.request.method).toBe('PATCH');
+      expect(peticion.request.body).toEqual({ estado: 'ACTIVO' });
+      peticion.flush({
+        codigo: 'EXI-ESC-03',
+        mensaje: 'El escenario Canchas El Porvenir quedó en estado Activo.',
+        id: 'e1',
+        estado: 'ACTIVO',
+      });
+
+      expect(await respuesta).toEqual({
+        mensaje: 'El escenario Canchas El Porvenir quedó en estado Activo.',
+        estado: 'ACTIVO',
+      });
+    });
+
+    it('CA7: deja pasar el error del backend para que la pantalla lo muestre', async () => {
+      const respuesta = firstValueFrom(escenarios.cambiarEstado('e1', 'INACTIVO'));
+      backend.expectOne(`${environment.apiUrl}/escenarios/e1/estado`).flush(
+        {
+          errores: [
+            {
+              codigo: 'ERR-ESC-14',
+              mensaje:
+                'No se puede inactivar el escenario porque tiene reservas confirmadas futuras en sus canchas.',
+            },
+          ],
+        },
+        { status: 422, statusText: 'Unprocessable Content' },
+      );
+
+      await expect(respuesta).rejects.toMatchObject({ status: 422 });
+    });
   });
 });

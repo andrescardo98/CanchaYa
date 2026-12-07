@@ -42,5 +42,20 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: 'administracion', component: PaginaPendiente, canActivate: [sesionGuard] }, // HU13
+  // HU13 (P6): /administracion lleva a la administración de escenarios. Deja lugar para los tipos
+  // de cancha (HU14 a HU17). El guard va en la ruta padre, como en /mis-escenarios
+  {
+    path: 'administracion',
+    canActivate: [sesionGuard],
+    children: [
+      { path: '', redirectTo: 'escenarios', pathMatch: 'full' },
+      {
+        path: 'escenarios',
+        loadComponent: () =>
+          import('./escenarios/administracion-escenarios/administracion-escenarios').then(
+            (m) => m.AdministracionEscenarios,
+          ),
+      },
+    ],
+  },
 ];
