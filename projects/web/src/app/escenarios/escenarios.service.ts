@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -22,8 +22,36 @@ interface RespuestaRegistroEscenario {
   id: string;
 }
 
+/** EstadoEscenario del dominio. Su nombre visible sale de MensajesService.estado() (P9 de HU13). */
+export type EstadoEscenario = 'ACTIVO' | 'INACTIVO';
+
 /**
- * Escenarios del administrador de cancha contra EscenarioController. No valida nada, tampoco las
+ * RespuestaEscenarioAdministracion: una fila de la lista de HU13 (CA1). El id sirve para cambiar
+ * el estado y no se muestra (AG-14); del propietario solo llega el nombre (AG-15).
+ */
+export interface EscenarioAdministracion {
+  id: string;
+  nombre: string;
+  ciudad: string;
+  propietario: string;
+  estado: EstadoEscenario;
+}
+
+/** Lo que la pantalla usa de RespuestaCambioEstado: EXI-ESC-03 y el nuevo estado para la fila (P4 de HU13). */
+export interface ResultadoCambioEstado {
+  mensaje: string;
+  estado: EstadoEscenario;
+}
+
+/** RespuestaCambioEstado de EscenarioController. */
+interface RespuestaCambioEstado extends ResultadoCambioEstado {
+  codigo: string;
+  id: string;
+}
+
+/**
+ * Escenarios contra EscenarioController: el registro del administrador de cancha (HU5) y la
+ * administración del administrador del sistema (HU13). No valida nada, tampoco las
  * fotos (P4 de HU5): las reglas las decide el backend (RT-01) y sus errores llegan tal como los responde.
  */
 @Injectable({ providedIn: 'root' })
@@ -55,6 +83,25 @@ export class EscenariosService {
     return this.http
       .post<RespuestaRegistroEscenario>(this.url, cuerpo)
       .pipe(map((respuesta) => respuesta.mensaje));
+  }
+
+  /**
+   * CA1 de HU13. Sin estado trae todos; con estado, solo los de ese estado. El backend los entrega
+   * ordenados por nombre y revisa el rol (ERR-GEN-06): aquí no se filtra ni se ordena nada.
+   */
+  listarAdministracion(estado?: EstadoEscenario): Observable<EscenarioAdministracion[]> {
+    const params = estado ? new HttpParams().set('estado', estado) : undefined;
+    return this.http.get<EscenarioAdministracion[]>(this.url, { params });
+  }
+
+  /**
+   * CA2 y CA3 de HU13. Envía el nuevo estado y devuelve EXI-ESC-03 con el estado que quedó guardado.
+   * Las reglas (CA4 a CA7) las decide el backend y sus errores llegan tal como los responde.
+   */
+  cambiarEstado(id: string, estado: EstadoEscenario): Observable<ResultadoCambioEstado> {
+    return this.http
+      .patch<RespuestaCambioEstado>(`${this.url}/${id}/estado`, { estado })
+      .pipe(map(({ mensaje, estado: nuevo }) => ({ mensaje, estado: nuevo })));
   }
 }
 
