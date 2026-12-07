@@ -16,6 +16,7 @@ export class MensajesService {
   private readonly mensajes: Record<string, string> = catalogo.mensajes;
   private readonly campos: Record<string, string> = catalogo.campos;
   private readonly formatos: Record<string, string> = catalogo.formatos;
+  private readonly estados: Record<string, string> = catalogo.estados;
 
   /** Los parámetros se reemplazan en el orden en que aparecen en el texto, como en el backend. */
   texto(codigo: string, ...parametros: Parametro[]): string {
@@ -33,6 +34,14 @@ export class MensajesService {
   /** Descripción del formato del campo: el {formatoEsperado} de ERR-GEN-02. */
   formatoEsperado(atributo: string): string {
     return buscar(this.formatos, atributo, 'el formato del campo');
+  }
+
+  /**
+   * Nombre visible de un estado (DISPONIBLE → «Disponible»), el mismo {estado} que el backend arma
+   * con TextoCatalogo("estado." + valor). El escenario usa ACTIVO e INACTIVO; la cancha, DISPONIBLE e INACTIVA.
+   */
+  estado(valor: string): string {
+    return buscar(this.estados, valor, 'el estado');
   }
 
   /** ERR-GEN-01. */

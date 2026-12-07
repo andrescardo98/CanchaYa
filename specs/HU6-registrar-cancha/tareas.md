@@ -1,6 +1,6 @@
 # HU6 · Tareas (solo la pantalla)
 
-- [ ] T1 · Catálogo · `exportar_docs.py` exporta los `estado.*` a la sección `estados` de `catalogo-mensajes.json`, y `MensajesService.estado(valor)` los entrega (P3)
+- [x] T1 · Catálogo · `exportar_docs.py` exporta los `estado.*` a la sección `estados` de `catalogo-mensajes.json`, y `MensajesService.estado(valor)` los entrega (P3)
 - [ ] T2 · Pantalla · `LOCALE_ID` `es-CO` con `registerLocaleData` en `app.config.ts`, y se quita el pendiente de `projects/web/AGENTS.md` (precio `$ 80.000`, CA1)
 - [ ] T3 · Pantalla · `CanchasService` (listar, registrar, nombreDisponible, tiposCancha) y `EscenariosService.consultar`, con sus pruebas (CA1, CA8, CA10)
 - [ ] T4 · Pantalla · Ruta `mis-escenarios/:escenarioId/canchas` con `sesionGuard` y componente `CanchasEscenario`: encabezado, lista y estados al abrir (CA1, CA3, CA4, P2)
