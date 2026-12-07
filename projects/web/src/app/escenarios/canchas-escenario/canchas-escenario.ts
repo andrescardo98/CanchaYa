@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
@@ -17,6 +17,17 @@ import { Cancha, CanchasService, TipoCancha } from '../canchas.service';
 import { EncabezadoEscenario, EscenariosService } from '../escenarios.service';
 
 type Campo = 'nombre' | 'tipoCanchaId' | 'precioHora';
+
+/** La respuesta de una consulta de la carga: su valor o su error. */
+type Resultado<T> = { valor: T } | { error: unknown };
+
+/** Convierte el error de la consulta en un valor, para que no detenga a las demás de forkJoin. */
+function resultado<T>(consulta: Observable<T>): Observable<Resultado<T>> {
+  return consulta.pipe(
+    map((valor): Resultado<T> => ({ valor })),
+    catchError((error: unknown) => of<Resultado<T>>({ error })),
+  );
+}
 
 /**
  * Como @Digits(integer = 8, fraction = 2) de SolicitudRegistroCancha: hasta 8 cifras enteras y 2
@@ -118,19 +129,26 @@ export class CanchasEscenario {
   private readonly nombresTipo = computed(() => new Map(this.tipos().map((tipo) => [tipo.id, tipo.nombre])));
 
   constructor() {
+    // Cada consulta convierte su error en un valor, así forkJoin espera las tres respuestas
     forkJoin({
-      escenario: this.escenariosService.consultar(this.escenarioId),
-      canchas: this.canchasService.listar(this.escenarioId),
-      tipos: this.canchasService.tiposCancha(),
+      escenario: resultado(this.escenariosService.consultar(this.escenarioId)),
+      canchas: resultado(this.canchasService.listar(this.escenarioId)),
+      tipos: resultado(this.canchasService.tiposCancha()),
     })
       .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: ({ escenario, canchas, tipos }) => {
-          this.tipos.set(tipos);
-          this.canchas.set(canchas);
-          this.escenario.set(escenario);
-        },
-        error: (error: unknown) => this.errorCarga.set(this.mensajeDelError(error)),
+      .subscribe(({ escenario, canchas, tipos }) => {
+        // P2: manda el error de la lista (ERR-CAN-01 o ERR-CAN-02, los de la HU), luego el del encabezado
+        // (ERR-ESC-06 o ERR-ESC-07) y luego el de los tipos. Así no depende de cuál respuesta llegó primero
+        const fallida = [canchas, escenario, tipos].find((r) => 'error' in r);
+        if (fallida && 'error' in fallida) {
+          this.errorCarga.set(this.mensajeDelError(fallida.error));
+          return;
+        }
+        if ('valor' in escenario && 'valor' in canchas && 'valor' in tipos) {
+          this.tipos.set(tipos.valor);
+          this.canchas.set(canchas.valor);
+          this.escenario.set(escenario.valor);
+        }
       });
   }
 

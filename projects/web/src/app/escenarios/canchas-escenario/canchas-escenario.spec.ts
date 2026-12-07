@@ -72,11 +72,14 @@ describe('CanchasEscenario', () => {
     harness.detectChanges();
   }
 
-  /** Si una consulta falla, forkJoin cancela las que siguen pendientes: no se esperan datos que no se van a mostrar. */
-  function canceladas(...urls: string[]) {
-    for (const url of urls) {
-      expect(backend.expectOne(url).cancelled, url).toBe(true);
-    }
+  /** Responde una consulta de la carga con un error del backend en el formato RespuestaError. */
+  function fallar(url: string, status: number, codigo: string, mensaje: string) {
+    backend.expectOne(url).flush({ errores: [{ codigo, mensaje }] }, { status, statusText: 'Error' });
+  }
+
+  function sinListaNiFormulario() {
+    expect(pagina.querySelector('.lista')).toBeNull();
+    expect(pagina.querySelector('form')).toBeNull();
   }
 
   function texto(selector: string): string | undefined {
@@ -125,38 +128,60 @@ describe('CanchasEscenario', () => {
     expect(pagina.querySelector('a.volver')?.getAttribute('href')).toBe('/mis-escenarios');
   });
 
-  it('CA3 (P2): si el escenario no existe muestra ERR-ESC-06 tal como llega, sin lista ni formulario', () => {
-    const noExiste = 'El escenario no existe.';
-    backend
-      .expectOne(URL_ESCENARIO)
-      .flush({ errores: [{ codigo: 'ERR-ESC-06', mensaje: noExiste }] }, { status: 404, statusText: 'Not Found' });
-    harness.detectChanges();
-    canceladas(URL_CANCHAS, URL_TIPOS);
-
-    expect(texto('.aviso')).toBe(noExiste);
-    expect(pagina.querySelector('.lista')).toBeNull();
-    expect(pagina.querySelector('form')).toBeNull();
-  });
-
-  it('CA4: si no es el propietario muestra ERR-CAN-02 tal como llega, sin lista ni formulario', () => {
+  describe('errores al abrir (P2): manda el de la lista, sin importar cuál respuesta llegue primero', () => {
     const sinPermiso = 'No tiene permiso para gestionar las canchas de este escenario.';
-    backend.expectOne(URL_ESCENARIO).flush(ESCENARIO);
-    backend
-      .expectOne(URL_CANCHAS)
-      .flush({ errores: [{ codigo: 'ERR-CAN-02', mensaje: sinPermiso }] }, { status: 403, statusText: 'Forbidden' });
-    harness.detectChanges();
-    canceladas(URL_TIPOS);
+    const sinPermisoEscenario = 'No tiene permiso para modificar este escenario.';
 
-    expect(texto('.aviso')).toBe(sinPermiso);
-    expect(pagina.querySelector('.lista')).toBeNull();
-  });
+    it('CA3 (P2): al abrir un escenario que no existe muestra ERR-CAN-01, no ERR-ESC-06', () => {
+      const noExiste = 'El escenario al que quiere agregar la cancha no existe.';
+      fallar(URL_ESCENARIO, 404, 'ERR-ESC-06', 'El escenario no existe o no está disponible.');
+      fallar(URL_CANCHAS, 404, 'ERR-CAN-01', noExiste);
+      backend.expectOne(URL_TIPOS).flush(TIPOS);
+      harness.detectChanges();
 
-  it('AG-10: si falla sin un error del backend muestra ERR-GEN-07', () => {
-    backend.expectOne(URL_ESCENARIO).error(new ProgressEvent('error'));
-    harness.detectChanges();
-    canceladas(URL_CANCHAS, URL_TIPOS);
+      expect(texto('.aviso')).toBe(noExiste);
+      sinListaNiFormulario();
+    });
 
-    expect(texto('.aviso')).toBe(mensajes.texto('ERR-GEN-07'));
+    it('CA4 (P2): al abrir sin ser el propietario muestra ERR-CAN-02 aunque ERR-ESC-07 llegue primero', () => {
+      fallar(URL_ESCENARIO, 403, 'ERR-ESC-07', sinPermisoEscenario);
+      fallar(URL_CANCHAS, 403, 'ERR-CAN-02', sinPermiso);
+      backend.expectOne(URL_TIPOS).flush(TIPOS);
+      harness.detectChanges();
+
+      expect(texto('.aviso')).toBe(sinPermiso);
+      sinListaNiFormulario();
+    });
+
+    it('CA4 (P2): al abrir sin ser el propietario muestra ERR-CAN-02 aunque ERR-ESC-07 llegue después', () => {
+      backend.expectOne(URL_TIPOS).flush(TIPOS);
+      fallar(URL_CANCHAS, 403, 'ERR-CAN-02', sinPermiso);
+      fallar(URL_ESCENARIO, 403, 'ERR-ESC-07', sinPermisoEscenario);
+      harness.detectChanges();
+
+      expect(texto('.aviso')).toBe(sinPermiso);
+      sinListaNiFormulario();
+    });
+
+    it('P2: si solo falla el encabezado, muestra su error', () => {
+      fallar(URL_ESCENARIO, 404, 'ERR-ESC-06', 'El escenario no existe o no está disponible.');
+      backend.expectOne(URL_CANCHAS).flush(CANCHAS);
+      backend.expectOne(URL_TIPOS).flush(TIPOS);
+      harness.detectChanges();
+
+      expect(texto('.aviso')).toBe('El escenario no existe o no está disponible.');
+      sinListaNiFormulario();
+    });
+
+    it('AG-10: si falla sin un error del backend muestra ERR-GEN-07', () => {
+      backend.expectOne(URL_ESCENARIO).flush(ESCENARIO);
+      backend.expectOne(URL_CANCHAS).error(new ProgressEvent('error'));
+      backend.expectOne(URL_TIPOS).flush(TIPOS);
+      harness.detectChanges();
+
+      expect(texto('.aviso')).toBe(mensajes.texto('ERR-GEN-07'));
+      sinListaNiFormulario();
+    });
   });
 
   describe('formulario «Nueva cancha»', () => {

@@ -95,20 +95,17 @@ Fuera del código de la aplicación cambia `scripts/exportar_docs.py`, para que 
   El formato admite el signo menos porque `@Digits` también lo admite: «-5» no es un problema de formato sino de la política 5, así que muestra ERR-CAN-05, como respondería el backend. El precio se guarda como texto en el formulario (para revisar el formato tal como se escribió) y se envía como número.
 
 - **Respuestas del backend:**
-  - Al abrir: carga a la vez el escenario, la lista de canchas y los tipos. Si el encabezado responde ERR-ESC-06 o ERR-ESC-07, o la lista ERR-CAN-01 o ERR-CAN-02, se muestra el `mensaje` tal como llega en el aviso y no se muestran la lista ni el formulario (P2).
+  - Al abrir: carga a la vez el escenario, la lista de canchas y los tipos, y espera las tres respuestas. Si alguna falla, se muestra un solo `mensaje`, tal como llega, en el aviso, y no se muestran la lista ni el formulario. Manda el error de la lista (ERR-CAN-01 o ERR-CAN-02, los mensajes de la HU); si la lista no falló, el del encabezado (ERR-ESC-06 o ERR-ESC-07); y si no, el de los tipos (P2). Así el mensaje no depende de cuál respuesta llegue primero.
   - Al salir del nombre, solo si pasó ERR-GEN-01 y 03 (CA8): consulta `nombre-disponible`; si no está libre, pone el `mensaje` de ERR-CAN-03 junto al campo. Si la consulta falla no se muestra nada: el backend lo revisa otra vez al registrar (CA5). Igual que el correo en HU1.
   - Al registrar con éxito (CA1): muestra el `mensaje` (EXI-CAN-01) en un aviso de éxito sobre el botón, limpia el formulario (sin marcarlo como tocado) y vuelve a pedir la lista. Si esa nueva consulta falla, su mensaje va al aviso de error. El aviso de éxito se quita al volver a registrar.
   - Con error: ERR-GEN-01 a 03 van junto al campo que trae `campo`; ERR-CAN-03 junto al nombre, ERR-CAN-04 junto al tipo y ERR-CAN-05 junto al precio (tabla `CAMPO_POR_CODIGO`, como P4 de HU1, porque `ReglaNegocioException` responde sin `campo`); ERR-CAN-01, ERR-CAN-02 y cualquier otro, en el aviso de error. Sin `RespuestaError`, ERR-GEN-07. Se conserva lo escrito (AG-04).
   - Mientras espera la respuesta del registro, el botón queda deshabilitado y no se envía dos veces.
-  - Si una de las tres consultas de la carga falla, `forkJoin` cancela las que siguen pendientes.
 - **CA en la pantalla:** ver la tabla siguiente, capa «Pantalla», con `HttpTestingController`.
 
 ## Criterios de aceptación → pruebas
 
 Las filas de backend ya existen (pruebas de `Cancha`, `RegistrarCanchaCasoUso` y `CanchaControllerTest` con el CA en el nombre); aquí solo se listan las de la pantalla.
 
-| CA | Qué se verifica | Prueba | Capa |
-|---|---|---|---|
 Las pruebas de la pantalla están en `escenarios/canchas-escenario/canchas-escenario.spec.ts`, salvo donde se indica otro archivo.
 
 | CA | Qué se verifica | Prueba | Capa |
@@ -117,8 +114,8 @@ Las pruebas de la pantalla están en `escenarios/canchas-escenario/canchas-escen
 | CA1 | La lista muestra nombre, nombre del tipo, precio en pesos (`$ 80.000`) y estado de cada cancha, sin el id; título «N canchas», «1 cancha» o «0 canchas» | `it('CA1: muestra la lista …')` y las dos del título | Pantalla |
 | CA1 | El precio se ve en pesos con `es-CO` | `app.config.spec.ts` · `it('CA1 de HU6: …')` | Pantalla |
 | CA2 | Con el formulario vacío no envía nada y muestra ERR-GEN-01 en los tres campos a la vez; un 400 con `campo` pone cada mensaje junto a su campo | `it('CA2: con el formulario vacío …')`, `it('CA2: un 400 …')` | Pantalla |
-| CA3 | El registro responde 404 ERR-CAN-01 → aviso. Al abrir, el encabezado responde 404 ERR-ESC-06 → aviso, sin lista ni formulario (P2) | `it('CA3: si el escenario no existe muestra ERR-CAN-01 …')`, `it('CA3 (P2): …')` | Pantalla |
-| CA4 | El registro responde 403 ERR-CAN-02 → aviso. Al abrir, la lista responde 403 ERR-CAN-02 → aviso, sin lista | `it('CA4: si no es el propietario muestra ERR-CAN-02 en el aviso')`, `it('CA4: … sin lista ni formulario')` | Pantalla |
+| CA3 | El registro responde 404 ERR-CAN-01 → aviso. Al abrir, el encabezado responde 404 ERR-ESC-06 y la lista 404 ERR-CAN-01 → aviso con ERR-CAN-01, sin lista ni formulario (P2) | `it('CA3: si el escenario no existe muestra ERR-CAN-01 en el aviso')`, `it('CA3 (P2): al abrir …')` | Pantalla |
+| CA4 | El registro responde 403 ERR-CAN-02 → aviso. Al abrir, el encabezado responde 403 ERR-ESC-07 y la lista 403 ERR-CAN-02, en cualquier orden → siempre ERR-CAN-02, sin lista ni formulario (P2) | `it('CA4: si no es el propietario muestra ERR-CAN-02 en el aviso')`, `it('CA4 (P2): al abrir …')` (las dos órdenes) | Pantalla |
 | CA5 | El registro responde 422 ERR-CAN-03 → mensaje junto al nombre; se conserva lo escrito (AG-04) | `it('CA5: …')` | Pantalla |
 | CA6 | El registro responde 422 ERR-CAN-04 → mensaje junto al tipo | `it('CA6: …')` | Pantalla |
 | CA7 | Precio `0`, `0.00` o `-5` al salir del campo → ERR-CAN-05 y no envía; el registro responde ERR-CAN-05 → mensaje junto al precio | `it('CA7: un precio menor o igual a cero …')`, `it('CA7: si el backend responde ERR-CAN-05 …')` | Pantalla |
@@ -134,9 +131,9 @@ Las pruebas de la pantalla están en `escenarios/canchas-escenario/canchas-escen
 
 Ninguna. Las cinco se resolvieron el 6-dic-2026; lo decidido queda aquí para sustentarlo.
 
-**P1 · Cómo se llega a la pantalla.** Ruta `/mis-escenarios/:escenarioId/canchas`, con el mismo id que `GET` y `POST /api/escenarios/{escenarioId}/canchas`. Va como hija de la ruta padre `mis-escenarios`, que lleva `sesionGuard`, como se propuso en HU5: la ruta vacía sigue con `PaginaPendiente` y `:escenarioId/canchas` carga esta pantalla. «‹ Mis escenarios» lleva a `/mis-escenarios`. Desde HU5 se puede llegar con un enlace «Agregar canchas» junto a EXI-ESC-01, porque `RespuestaRegistroEscenario` ya trae el id; ese enlace es de la pantalla de HU5 y se agrega cuando esa pantalla esté integrada, no en esta rama. **Para el Tallaje:** falta la lista «Mis escenarios» del administrador de cancha (lo mismo que ya se anotó en HU2, HU5 y HU8).
+**P1 · Cómo se llega a la pantalla.** Ruta `/mis-escenarios/:escenarioId/canchas`, con el mismo id que `GET` y `POST /api/escenarios/{escenarioId}/canchas`. Va como hija de la ruta padre `mis-escenarios`, que lleva `sesionGuard`, como se propuso en HU5: la ruta vacía redirige a `nuevo` (el registro de escenario de HU5, P1 de su especificación) y `:escenarioId/canchas` carga esta pantalla. «‹ Mis escenarios» lleva a `/mis-escenarios`, que por ahora abre el registro de escenario. Desde HU5 se puede llegar con un enlace «Agregar canchas» junto a EXI-ESC-01, porque `RespuestaRegistroEscenario` ya trae el id; ese enlace es de la pantalla de HU5 y no se agrega en esta rama. **Para el Tallaje:** falta la lista «Mis escenarios» del administrador de cancha (lo mismo que ya se anotó en HU2, HU5 y HU8).
 
-**P2 · Encabezado con el nombre y el estado.** Sí, con `GET /api/escenarios/{id}` (HU8), que solo responde al propietario; coincide con CA4, porque el encargado tampoco gestiona canchas. **No es un defecto:** si el escenario no existe, al abrir la pantalla el usuario ve ERR-ESC-06 (del encabezado) y no ERR-CAN-01. CA3 y CA4 hablan de ejecutar la acción de registrar, y sus pruebas van sobre el `POST`. Si el encabezado falla, su `mensaje` va al aviso y no se muestran la lista ni el formulario.
+**P2 · Encabezado con el nombre y el estado.** Sí, con `GET /api/escenarios/{id}` (HU8), que solo responde al propietario; coincide con CA4, porque el encargado tampoco gestiona canchas. Si el encabezado falla, su `mensaje` va al aviso y no se muestran la lista ni el formulario. **Decidido el 6-dic-2026, al revisar el PR:** cuando el encabezado y la lista fallan los dos (otro administrador abre un escenario que no es suyo, o el escenario no existe), se muestra siempre el error de la lista: ERR-CAN-02 o ERR-CAN-01, que son los mensajes de la HU. Antes se mostraba el de la respuesta que llegara primero, así que a veces salía ERR-ESC-07 («…modificar este escenario»). ERR-ESC-06 y ERR-ESC-07 solo se ven si la lista no falló.
 
 **P3 · Texto de los estados.** `exportar_docs.py` agrega la sección `"estados": {k.removeprefix("estado."): v …}`, con el mismo patrón que `campos` y `formatos`, y `MensajesService.estado(valor)` la entrega (AG-07: sin textos sueltos en el código). Las claves no chocan: el escenario usa ACTIVO e INACTIVO, y la cancha DISPONIBLE e INACTIVA. **Cuidado al integrar:** si la rama de HU5 también cambia `exportar_docs.py` y el JSON (P5 de HU5), se integra primero una y en la otra se vuelve a ejecutar el script.
 
