@@ -1,15 +1,43 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { resultado } from '../../core/consultas';
-import { mensajeDeError } from '../../core/errores-formulario';
+import { mensajeDeCampo, mensajeDeError } from '../../core/errores-formulario';
 import { MensajesService } from '../../core/mensajes.service';
+import { soloTocados } from '../../core/validadores';
 import { EncabezadoEscenario, EscenariosService } from '../escenarios.service';
 import { DiaSemana, Horario, HorariosService } from '../horarios.service';
 
+type Campo = 'diaSemana' | 'horaInicio' | 'horaFin';
+
 /** Los valores del enum DiaSemana del backend, en el orden de la semana. Sus nombres salen del catálogo. */
 const DIAS: DiaSemana[] = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
+
+/**
+ * P3: las horas en punto (hh:00) de las listas. No es un parámetro: la granularidad es una regla fija
+ * (PAR-HOR-02, RN-18). El inicio va de 00:00 a 22:00 y el fin de 01:00 a 23:00, porque el backend usa
+ * LocalTime y no puede representar la medianoche (24:00): un fin en 00:00 siempre fallaría con
+ * ERR-HOR-03 y un inicio en 23:00 no tendría ningún fin válido.
+ */
+const HORAS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
+const HORAS_INICIO = HORAS.slice(0, -1);
+const HORAS_FIN = HORAS.slice(1);
+
+/**
+ * CA5: repite la política 3 del dominio (la hora de fin es mayor que la de inicio) para avisar al salir
+ * del campo, como ERR-CAN-05 en HU6. Solo guía (AC-03.1): el backend la revisa otra vez. Va en la hora
+ * de fin para que el mensaje salga junto a ella; las dos son hh:00, así que se comparan como texto.
+ */
+function finMayorQueInicio(control: AbstractControl<string | null>): ValidationErrors | null {
+  const inicio = control.parent?.get('horaInicio')?.value as string | null | undefined;
+  const fin = control.value;
+  return inicio && fin && fin <= inicio ? { finNoMayor: true } : null;
+}
 
 /**
  * Pantalla «Horarios de atención» de un escenario (HU7), prototipo «08 Horarios de atención». Al
@@ -19,7 +47,7 @@ const DIAS: DiaSemana[] = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 
  */
 @Component({
   selector: 'app-horarios-escenario',
-  imports: [RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatSelectModule, MatButtonModule],
   templateUrl: './horarios-escenario.html',
   styleUrl: './horarios-escenario.scss',
 })
@@ -31,11 +59,23 @@ export class HorariosEscenario {
   /** El mismo id de GET y POST /api/escenarios/{escenarioId}/horarios (P1). */
   private readonly escenarioId = inject(ActivatedRoute).snapshot.paramMap.get('escenarioId')!;
 
+  protected readonly dias = DIAS;
+  protected readonly horasInicio = HORAS_INICIO;
+  protected readonly horasFin = HORAS_FIN;
+  protected readonly soloTocados = soloTocados;
+
   protected readonly escenario = signal<EncabezadoEscenario | null>(null);
   protected readonly horarios = signal<Horario[]>([]);
 
   /** Error al abrir la pantalla: el mensaje del backend tal como llega, o ERR-GEN-07 (AG-10). */
   protected readonly errorCarga = signal<string | null>(null);
+
+  /** Formulario «Nuevo horario». Sin id ni escenario: el id lo pone el servidor y el escenario es el de la ruta. */
+  protected readonly formulario = new FormGroup({
+    diaSemana: new FormControl<DiaSemana | null>(null, { validators: [Validators.required] }),
+    horaInicio: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    horaFin: new FormControl<string | null>(null, { validators: [Validators.required, finMayorQueInicio] }),
+  });
 
   /**
    * CA1 y CA7: los siete días, cada uno con sus horarios en el orden en que llegan (el backend los
@@ -46,6 +86,11 @@ export class HorariosEscenario {
   );
 
   constructor() {
+    // CA5: la hora de fin se vuelve a revisar cuando cambia la de inicio
+    this.formulario.controls.horaInicio.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.formulario.controls.horaFin.updateValueAndValidity());
+
     // Cada consulta convierte su error en un valor, así forkJoin espera las dos respuestas
     forkJoin({
       escenario: resultado(this.escenariosService.consultar(this.escenarioId)),
@@ -65,6 +110,21 @@ export class HorariosEscenario {
           this.escenario.set(escenario.valor);
         }
       });
+  }
+
+  protected agregar(): void {
+    // CA2 y CA5: con datos inválidos no se envía nada y se muestran todos los mensajes (AG-03)
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      return;
+    }
+  }
+
+  /** CA2 y CA5: ERR-GEN-01 si falta el dato; ERR-HOR-03 si la hora de fin no es mayor que la de inicio. */
+  protected mensajeError(campo: Campo): string {
+    const errores = this.formulario.controls[campo].errors;
+    const mensaje = mensajeDeCampo(this.mensajes, campo, errores);
+    return mensaje || (errores?.['finNoMayor'] ? this.mensajes.texto('ERR-HOR-03') : '');
   }
 
   protected estadoActivo(estado: string): boolean {

@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -159,5 +161,122 @@ describe('HorariosEscenario', () => {
     cargar();
 
     expect(pagina.querySelector('a.volver')?.getAttribute('href')).toBe('/mis-escenarios');
+  });
+
+  describe('formulario «Nuevo horario»', () => {
+    beforeEach(() => cargar());
+
+    type Campo = 'diaSemana' | 'horaInicio' | 'horaFin';
+
+    function selector(campo: Campo) {
+      return TestbedHarnessEnvironment.loader(harness.fixture).getHarness(
+        MatSelectHarness.with({ selector: `[formcontrolname="${campo}"]` }),
+      );
+    }
+
+    /** Elige una opción por su texto y sale de la lista (AG-02). */
+    async function elegir(campo: Campo, opcion: string) {
+      const lista = await selector(campo);
+      await lista.open();
+      await lista.clickOptions({ text: opcion });
+      await lista.blur();
+      harness.detectChanges();
+    }
+
+    async function opciones(campo: Campo): Promise<string[]> {
+      const lista = await selector(campo);
+      await lista.open();
+      const textos = await Promise.all((await lista.getOptions()).map((o) => o.getText()));
+      await lista.close();
+      return textos;
+    }
+
+    function error(campo: Campo): string | undefined {
+      return texto(
+        pagina.querySelector(`[formcontrolname="${campo}"]`)!.closest('mat-form-field')!.querySelector('mat-error'),
+      );
+    }
+
+    function agregar() {
+      pagina.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+      harness.detectChanges();
+    }
+
+    it('los tres campos empiezan vacíos y sin errores', () => {
+      expect(error('diaSemana')).toBeUndefined();
+      expect(error('horaInicio')).toBeUndefined();
+      expect(error('horaFin')).toBeUndefined();
+    });
+
+    it('CA2: con el formulario vacío no envía nada y muestra ERR-GEN-01 en los tres campos a la vez', () => {
+      agregar();
+
+      expect(error('diaSemana')).toBe(mensajes.obligatorio('diaSemana'));
+      expect(error('horaInicio')).toBe(mensajes.obligatorio('horaInicio'));
+      expect(error('horaFin')).toBe(mensajes.obligatorio('horaFin'));
+      backend.expectNone((p) => p.method === 'POST');
+    });
+
+    it('CA2: al salir del día sin elegir uno muestra ERR-GEN-01', async () => {
+      const dia = await selector('diaSemana');
+      await dia.focus();
+      await dia.blur();
+      harness.detectChanges();
+
+      expect(error('diaSemana')).toBe(mensajes.obligatorio('diaSemana'));
+    });
+
+    it('el día se elige de lunes a domingo, con los nombres del catálogo', async () => {
+      expect(await opciones('diaSemana')).toEqual([
+        'lunes',
+        'martes',
+        'miércoles',
+        'jueves',
+        'viernes',
+        'sábado',
+        'domingo',
+      ]);
+    });
+
+    it('CA8 (P3): solo se ofrecen horas en punto; inicio de 00:00 a 22:00 y fin de 01:00 a 23:00', async () => {
+      const hora = (h: number) => `${String(h).padStart(2, '0')}:00`;
+      expect(await opciones('horaInicio')).toEqual(Array.from({ length: 23 }, (_, h) => hora(h)));
+      expect(await opciones('horaFin')).toEqual(Array.from({ length: 23 }, (_, h) => hora(h + 1)));
+    });
+
+    it('CA5: una hora de fin igual o anterior a la de inicio muestra ERR-HOR-03 al salir del campo y no se envía', async () => {
+      await elegir('diaSemana', 'lunes');
+      await elegir('horaInicio', '10:00');
+      await elegir('horaFin', '09:00');
+      expect(error('horaFin')).toBe(mensajes.texto('ERR-HOR-03'));
+
+      await elegir('horaFin', '10:00');
+      expect(error('horaFin')).toBe(mensajes.texto('ERR-HOR-03'));
+
+      agregar();
+      backend.expectNone((p) => p.method === 'POST');
+    });
+
+    it('CA5: el error se quita al cambiar la hora de inicio, y vuelve si la de inicio pasa a la de fin', async () => {
+      await elegir('horaInicio', '10:00');
+      await elegir('horaFin', '09:00');
+      expect(error('horaFin')).toBe(mensajes.texto('ERR-HOR-03'));
+
+      await elegir('horaInicio', '08:00');
+      expect(error('horaFin')).toBeUndefined();
+
+      await elegir('horaInicio', '12:00');
+      expect(error('horaFin')).toBe(mensajes.texto('ERR-HOR-03'));
+    });
+
+    it('CA1: un horario correcto no muestra errores', async () => {
+      await elegir('diaSemana', 'martes');
+      await elegir('horaInicio', '16:00');
+      await elegir('horaFin', '23:00');
+
+      expect(error('diaSemana')).toBeUndefined();
+      expect(error('horaInicio')).toBeUndefined();
+      expect(error('horaFin')).toBeUndefined();
+    });
   });
 });

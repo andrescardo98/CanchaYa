@@ -57,6 +57,53 @@
   font: var(--mat-sys-body-medium);
 }
 
+// --- Formulario «Nuevo horario» -------------------------------------------------------------
+.nuevo-horario {
+  display: flex;
+  flex-direction: column;
+
+  h2 {
+    margin-bottom: 8px;
+  }
+
+  mat-error {
+    font: var(--mat-sys-body-small);
+  }
+
+  button {
+    width: 100%;
+    margin-top: 16px;
+  }
+}
+
+// P4: el día con mayúscula inicial en la lista desplegable y en el valor elegido (se hereda)
+.opcion-dia,
+mat-select[formcontrolname='diaSemana'] {
+  text-transform: capitalize;
+}
+
+// Las dos horas en una fila, también en el celular, como en el prototipo
+.horas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  mat-form-field {
+    min-width: 0;
+  }
+}
+
+.ayuda {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// Error del envío: el aviso va pegado al botón, no con el margen de arriba de la pantalla
+.nuevo-horario .aviso {
+  margin: 16px 0 0;
+}
+
 @media (min-width: 960px) {
   .dia {
     flex-direction: row;

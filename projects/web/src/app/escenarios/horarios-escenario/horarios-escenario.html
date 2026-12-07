@@ -36,6 +36,54 @@
           }
         </ul>
       </section>
+
+      <!-- CA1 a CA8: formulario «Nuevo horario» -->
+      <form
+        class="tarjeta nuevo-horario"
+        [formGroup]="formulario"
+        (ngSubmit)="agregar()"
+        aria-labelledby="titulo-nuevo-horario"
+        novalidate
+      >
+        <h2 id="titulo-nuevo-horario">Nuevo horario</h2>
+
+        <mat-form-field>
+          <mat-label>Día de la semana</mat-label>
+          <mat-select formControlName="diaSemana" placeholder="Seleccione…" [errorStateMatcher]="soloTocados">
+            @for (dia of dias; track dia) {
+              <mat-option class="opcion-dia" [value]="dia">{{ mensajes.dia(dia) }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ mensajeError('diaSemana') }}</mat-error>
+        </mat-form-field>
+
+        <!-- P3: solo horas en punto (RN-18) -->
+        <div class="horas">
+          <mat-form-field>
+            <mat-label>Hora de inicio</mat-label>
+            <mat-select formControlName="horaInicio" placeholder="--:--" [errorStateMatcher]="soloTocados">
+              @for (hora of horasInicio; track hora) {
+                <mat-option [value]="hora">{{ hora }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ mensajeError('horaInicio') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Hora de fin</mat-label>
+            <mat-select formControlName="horaFin" placeholder="--:--" [errorStateMatcher]="soloTocados">
+              @for (hora of horasFin; track hora) {
+                <mat-option [value]="hora">{{ hora }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ mensajeError('horaFin') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <p class="ayuda">Los horarios se definen en horas en punto.</p>
+
+        <button mat-flat-button type="submit"><span aria-hidden="true">+</span> Agregar horario</button>
+      </form>
     </div>
   }
 </section>
