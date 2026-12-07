@@ -34,6 +34,17 @@ function precioMayorQueCero(control: AbstractControl<string>): ValidationErrors 
   return FORMATO_PRECIO.test(valor) && Number(valor) <= 0 ? { precioNoPositivo: true } : null;
 }
 
+/**
+ * Las reglas del dominio responden sin `campo` (ReglaNegocioException). Esta tabla solo dice junto a qué
+ * campo se muestra cada mensaje; no decide nada (como P4 de HU1). Un código que no está aquí (ERR-CAN-01,
+ * ERR-CAN-02…) va al aviso de arriba del botón, para que ningún error se pierda.
+ */
+const CAMPO_POR_CODIGO: Record<string, Campo> = {
+  'ERR-CAN-03': 'nombre', // CA5
+  'ERR-CAN-04': 'tipoCanchaId', // CA6
+  'ERR-CAN-05': 'precioHora', // CA7
+};
+
 /** Estados que se pintan en verde; los demás, en gris. */
 const ESTADOS_ACTIVOS = new Set(['DISPONIBLE', 'ACTIVO']);
 
@@ -78,6 +89,15 @@ export class CanchasEscenario {
   protected readonly errorCarga = signal<string | null>(null);
 
   protected readonly soloTocados = soloTocados;
+
+  /** EXI-CAN-01 tal como llega (CA1). */
+  protected readonly exito = signal<string | null>(null);
+
+  /** Error del registro que no va junto a un campo (ERR-CAN-01, ERR-CAN-02) o ERR-GEN-07 (AG-10). */
+  protected readonly aviso = signal<string | null>(null);
+
+  /** Mientras espera la respuesta no se vuelve a enviar. */
+  protected readonly enviando = signal(false);
 
   /** Formulario «Nueva cancha». Sin id ni estado: los pone el servidor (restricción de la HU). */
   protected readonly formulario = new FormGroup({
@@ -143,11 +163,77 @@ export class CanchasEscenario {
   }
 
   protected registrar(): void {
+    if (this.enviando()) {
+      return;
+    }
+    this.exito.set(null);
+    this.aviso.set(null);
     // CA2: con datos inválidos no se envía nada y se muestran todos los mensajes (AG-03)
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;
     }
+
+    this.enviando.set(true);
+    const { nombre, tipoCanchaId, precioHora } = this.formulario.getRawValue();
+    this.canchasService
+      .registrar(this.escenarioId, {
+        nombre,
+        // Con el formulario válido ya tiene valor (Validators.required)
+        tipoCanchaId: tipoCanchaId!,
+        // Ya pasó el formato (hasta 8 enteros y 2 decimales): el número es exacto
+        precioHora: Number(precioHora.trim()),
+      })
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        next: (mensaje) => {
+          // CA1: mensaje de éxito, formulario limpio (sin marcar como tocado) y lista actualizada
+          this.exito.set(mensaje);
+          this.formulario.reset();
+          this.enviando.set(false);
+          this.recargarCanchas();
+        },
+        error: (error: unknown) => {
+          // AG-04: se conserva lo escrito
+          this.mostrarError(error);
+          this.enviando.set(false);
+        },
+      });
+  }
+
+  /** CA1: la lista que se actualiza después de registrar. Si falla, el error va al aviso. */
+  private recargarCanchas(): void {
+    this.canchasService
+      .listar(this.escenarioId)
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        next: (canchas) => this.canchas.set(canchas),
+        error: (error: unknown) => this.aviso.set(this.mensajeDelError(error)),
+      });
+  }
+
+  /** Cada mensaje junto a su campo (el `campo` del 400 o CAMPO_POR_CODIGO); los demás, en el aviso. */
+  private mostrarError(error: unknown): void {
+    const errores = error instanceof HttpErrorResponse ? (error.error as RespuestaError | null)?.errores : undefined;
+    if (!errores?.length) {
+      this.aviso.set(this.mensajes.texto('ERR-GEN-07'));
+      return;
+    }
+
+    const generales: string[] = [];
+    for (const { codigo, campo, mensaje } of errores) {
+      const nombre = campo ?? CAMPO_POR_CODIGO[codigo];
+      const control = nombre ? this.formulario.get(nombre) : null;
+      if (control) {
+        control.setErrors({ servidor: mensaje });
+        control.markAsTouched();
+      } else {
+        generales.push(mensaje);
+      }
+    }
+    this.aviso.set(generales.length ? generales.join(' ') : null);
+    // Los errores de los campos no son signals: sin zone.js hay que avisar que algo cambió
+    this.cambios.markForCheck();
   }
 
   /** CA9: el mensaje del primer error del campo, en el orden del backend (01, 02, 03 y la política 5). */

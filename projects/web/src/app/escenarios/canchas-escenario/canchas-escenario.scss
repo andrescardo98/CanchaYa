@@ -132,6 +132,21 @@ td.mat-mdc-cell {
   font: var(--mat-sys-body-medium);
 }
 
+// Error del registro: el aviso va pegado al botón, no con el margen de arriba de la pantalla
+.nueva-cancha .aviso {
+  margin: 16px 0 0;
+}
+
+// EXI-CAN-01 (CA1), con los colores del tema para éxito
+.exito {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-medium);
+}
+
 @media (min-width: 960px) {
   .contenido {
     grid-template-columns: 2fr 1fr;

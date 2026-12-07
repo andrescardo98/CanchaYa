@@ -257,6 +257,158 @@ describe('CanchasEscenario', () => {
       expect(await Promise.all(opciones.map((o) => o.getText()))).toEqual(['Fútbol 5', 'Fútbol 7']);
     });
 
+    describe('al registrar', () => {
+      const registrada = 'La cancha se registró correctamente.';
+
+      /** Llena el formulario con datos válidos; el nombre está libre (CA8). */
+      async function llenar() {
+        escribir('nombre', ' Cancha 5 ');
+        consultaNombre('Cancha 5').flush({ disponible: true });
+        const tipo = await selectorTipo();
+        await tipo.open();
+        await tipo.clickOptions({ text: 'Fútbol 7' });
+        escribir('precioHora', '95000.50');
+      }
+
+      function envio() {
+        return backend.expectOne((p) => p.method === 'POST' && p.url === URL_CANCHAS);
+      }
+
+      function recargaLista() {
+        return backend.expectOne((p) => p.method === 'GET' && p.url === URL_CANCHAS);
+      }
+
+      /** Responde el POST con un error del backend en el formato RespuestaError. */
+      function responderError(status: number, errores: { codigo: string; campo?: string; mensaje: string }[]) {
+        envio().flush({ errores }, { status, statusText: 'Error' });
+        harness.detectChanges();
+      }
+
+      function aviso(): string | undefined {
+        return texto('.nueva-cancha .aviso');
+      }
+
+      it('CA1: envía los datos, muestra EXI-CAN-01, limpia el formulario y actualiza la lista', async () => {
+        await llenar();
+        registrar();
+
+        const peticion = envio();
+        // El nombre sin espacios sobrantes (AG-06) y el precio como número; sin id ni estado
+        expect(peticion.request.body).toEqual({ nombre: 'Cancha 5', tipoCanchaId: 't7', precioHora: 95000.5 });
+        peticion.flush({ codigo: 'EXI-CAN-01', mensaje: registrada, id: 'c5' }, { status: 201, statusText: 'Created' });
+
+        const nueva: Cancha = {
+          id: 'c5',
+          nombre: 'Cancha 5',
+          tipoCanchaId: 't7',
+          precioHora: 95000.5,
+          estado: 'DISPONIBLE',
+        };
+        recargaLista().flush([...CANCHAS, nueva]);
+        harness.detectChanges();
+
+        expect(texto('.nueva-cancha .exito')).toBe(registrada);
+        expect(texto('.lista h2')).toBe('4 canchas');
+        expect(filas().at(-1)).toEqual(['Cancha 5', 'Fútbol 7', `$${ESPACIO_FIJO}95.001`, 'Disponible']);
+        // Limpio y sin mensajes de error: los campos quedan como si no se hubieran tocado
+        expect(campo('nombre').value).toBe('');
+        expect(campo('precioHora').value).toBe('');
+        expect(await (await selectorTipo()).getValueText()).toBe('Seleccione…');
+        expect(pagina.querySelector('.nueva-cancha mat-error')).toBeNull();
+      });
+
+      it('CA1: el mensaje de éxito se quita al registrar otra vez', async () => {
+        await llenar();
+        registrar();
+        envio().flush({ codigo: 'EXI-CAN-01', mensaje: registrada, id: 'c5' }, { status: 201, statusText: 'Created' });
+        recargaLista().flush(CANCHAS);
+        harness.detectChanges();
+
+        registrar();
+        expect(pagina.querySelector('.nueva-cancha .exito')).toBeNull();
+      });
+
+      it('no envía dos veces mientras espera la respuesta', async () => {
+        await llenar();
+        registrar();
+        registrar();
+
+        envio().flush({ codigo: 'EXI-CAN-01', mensaje: registrada, id: 'c5' }, { status: 201, statusText: 'Created' });
+        recargaLista().flush(CANCHAS);
+      });
+
+      it('CA2: un 400 pone cada mensaje junto al campo que trae', async () => {
+        await llenar();
+        registrar();
+        responderError(400, [
+          { codigo: 'ERR-GEN-03', campo: 'nombre', mensaje: 'El campo nombre debe tener entre 1 y 50 caracteres.' },
+          { codigo: 'ERR-GEN-02', campo: 'precioHora', mensaje: 'El campo precio por hora no tiene un formato válido.' },
+        ]);
+
+        expect(error('nombre')).toBe('El campo nombre debe tener entre 1 y 50 caracteres.');
+        expect(error('precioHora')).toBe('El campo precio por hora no tiene un formato válido.');
+        expect(aviso()).toBeUndefined();
+      });
+
+      it('CA3: si el escenario no existe muestra ERR-CAN-01 en el aviso', async () => {
+        const noExiste = 'El escenario al que quiere agregar la cancha no existe.';
+        await llenar();
+        registrar();
+        responderError(404, [{ codigo: 'ERR-CAN-01', mensaje: noExiste }]);
+
+        expect(aviso()).toBe(noExiste);
+      });
+
+      it('CA4: si no es el propietario muestra ERR-CAN-02 en el aviso', async () => {
+        const sinPermiso = 'No tiene permiso para gestionar las canchas de este escenario.';
+        await llenar();
+        registrar();
+        responderError(403, [{ codigo: 'ERR-CAN-02', mensaje: sinPermiso }]);
+
+        expect(aviso()).toBe(sinPermiso);
+      });
+
+      it('CA5: si el nombre ya existe muestra ERR-CAN-03 junto al nombre y conserva lo escrito (AG-04)', async () => {
+        const yaExiste = 'Ya existe una cancha llamada Cancha 5 en este escenario.';
+        await llenar();
+        registrar();
+        responderError(422, [{ codigo: 'ERR-CAN-03', mensaje: yaExiste }]);
+
+        expect(error('nombre')).toBe(yaExiste);
+        expect(campo('nombre').value).toBe(' Cancha 5 ');
+        expect(campo('precioHora').value).toBe('95000.50');
+        expect(await (await selectorTipo()).getValueText()).toBe('Fútbol 7');
+        expect(aviso()).toBeUndefined();
+      });
+
+      it('CA6: si el tipo no existe muestra ERR-CAN-04 junto al tipo', async () => {
+        const tipoNoExiste = 'El tipo de cancha seleccionado no existe. Elija un tipo de la lista.';
+        await llenar();
+        registrar();
+        responderError(422, [{ codigo: 'ERR-CAN-04', mensaje: tipoNoExiste }]);
+
+        expect(error('tipoCanchaId')).toBe(tipoNoExiste);
+      });
+
+      it('CA7: si el backend responde ERR-CAN-05 lo muestra junto al precio', async () => {
+        const precioInvalido = 'El precio por hora debe ser mayor que cero.';
+        await llenar();
+        registrar();
+        responderError(422, [{ codigo: 'ERR-CAN-05', mensaje: precioInvalido }]);
+
+        expect(error('precioHora')).toBe(precioInvalido);
+      });
+
+      it('AG-10: si falla sin un error del backend muestra ERR-GEN-07 en el aviso', async () => {
+        await llenar();
+        registrar();
+        envio().error(new ProgressEvent('error'));
+        harness.detectChanges();
+
+        expect(aviso()).toBe(mensajes.texto('ERR-GEN-07'));
+      });
+    });
+
     describe('CA8: nombre repetido al salir del campo', () => {
       const yaExiste = 'Ya existe una cancha llamada Cancha 1 en este escenario.';
 
