@@ -6,4 +6,4 @@
 - [x] T4 · Pantalla · Ruta `mis-escenarios/:escenarioId/canchas` con `sesionGuard` y componente `CanchasEscenario`: encabezado, lista y estados al abrir (CA1, CA3, CA4, P2)
 - [x] T5 · Pantalla · Formulario «Nueva cancha»: validaciones al salir del campo, tipos del catálogo y nombre disponible (CA2, CA7, CA8, CA9, CA10)
 - [x] T6 · Pantalla · Registrar: éxito, limpiar y recargar la lista; errores del backend junto a su campo o en el aviso (CA1 a CA7)
-- [ ] T7 · Verificación · `npx ng lint`, `npx ng test --watch=false` y `npx ng build`; estado Implementada; `/pull-request`
+- [x] T7 · Verificación · `npx ng lint`, `npx ng test --watch=false` y `npx ng build`; estado Implementada; `/pull-request`

@@ -1,6 +1,6 @@
 # HU6 · Registrar una cancha (solo la pantalla)
 
-**Estado:** Implementada (backend, antes de `specs/`) · Aprobada (pantalla, 6-dic-2026) · **HU:** [HU6](../../docs/historias/HU6.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** solo la pantalla
+**Estado:** Implementada (backend, antes de `specs/`) · Implementada (pantalla, 6-dic-2026; aprobada el mismo día) · **HU:** [HU6](../../docs/historias/HU6.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** solo la pantalla
 
 El backend se implementó antes de que existiera esta carpeta, así que esta especificación cubre **solo la pantalla** y el contrato se copia del código real. Es la primera pantalla del área `escenarios/` y la primera que muestra precios, así que también configura el formato de números en español de Colombia (pendiente `LOCALE_ID` de [projects/web/AGENTS.md](../../projects/web/AGENTS.md)).
 
@@ -81,7 +81,7 @@ Fuera del código de la aplicación cambia `scripts/exportar_docs.py`, para que 
   - `escenarios/canchas.service.ts`: `listar(escenarioId)`, `registrar(escenarioId, datos)` (recorta el nombre, AG-06, y devuelve el `mensaje`), `nombreDisponible(escenarioId, nombre)` (null si está libre; si no, el `mensaje` de ERR-CAN-03) y `tiposCancha()`.
   - `escenarios/escenarios.service.ts`: `consultar(id)` para el encabezado (P2).
   - `escenarios/canchas-escenario/canchas-escenario.{ts,html,scss,spec.ts}`: el componente de la pantalla. Se borra `escenarios/.gitkeep`.
-  - Angular Material: `mat-card` (o contenedor con el estilo de tarjeta de las pantallas de identidad), `mat-table` para la lista, `mat-form-field` con `matInput` y `mat-select`, `mat-button`, `mat-icon` para el «+» y la flecha. En el celular la tabla se desplaza a lo ancho, como en el prototipo.
+  - Angular Material: `mat-table` para la lista, `mat-form-field` con `matInput` y `mat-select`, y `mat-flat-button`. Las tarjetas son contenedores con el estilo de las pantallas de identidad (`.tarjeta`), no `mat-card`. El «+» del botón y la flecha de «‹ Mis escenarios» son caracteres de texto, no `mat-icon`: la aplicación no carga una fuente de íconos. En el celular la tabla se desplaza a lo ancho, como en el prototipo.
   - Precio con `CurrencyPipe` en pesos sin decimales (`$ 80.000`), con `LOCALE_ID` `es-CO` y `registerLocaleData` en `app.config.ts` (pendiente de `projects/web/AGENTS.md`, que se actualiza).
   - Estado de cada cancha y del escenario como etiqueta (verde si DISPONIBLE o ACTIVO, gris si no), con el texto del catálogo (P3).
 - **Formulario** (solo guía, AC-03.1; mensajes de `MensajesService`; se muestran al salir del campo o al intentar enviar, `soloTocados`):
@@ -90,13 +90,17 @@ Fuera del código de la aplicación cambia `scripts/exportar_docs.py`, para que 
   |---|---|---|
   | Nombre (`nombre`), ayuda «Único dentro del escenario.» | Obligatorio, sin solo espacios; 1 a 50 caracteres | ERR-GEN-01, ERR-GEN-03 |
   | Tipo de cancha (`tipoCanchaId`), `mat-select` «Seleccione…» | Obligatorio | ERR-GEN-01 |
-  | Precio por hora (COP) (`precioHora`) | Obligatorio; hasta 8 enteros y 2 decimales (`^\d{1,8}(\.\d{1,2})?$`); mayor que cero (P5) | ERR-GEN-01, ERR-GEN-02 (`formatos.precioHora`), ERR-CAN-05 |
+  | Precio por hora (COP) (`precioHora`) | Obligatorio; hasta 8 enteros y 2 decimales con punto (`^-?\d{1,8}(\.\d{1,2})?$`); mayor que cero (P5) | ERR-GEN-01, ERR-GEN-02 (`formatos.precioHora`), ERR-CAN-05 |
+
+  El formato admite el signo menos porque `@Digits` también lo admite: «-5» no es un problema de formato sino de la política 5, así que muestra ERR-CAN-05, como respondería el backend. El precio se guarda como texto en el formulario (para revisar el formato tal como se escribió) y se envía como número.
 
 - **Respuestas del backend:**
   - Al abrir: carga a la vez el escenario, la lista de canchas y los tipos. Si el encabezado responde ERR-ESC-06 o ERR-ESC-07, o la lista ERR-CAN-01 o ERR-CAN-02, se muestra el `mensaje` tal como llega en el aviso y no se muestran la lista ni el formulario (P2).
   - Al salir del nombre, solo si pasó ERR-GEN-01 y 03 (CA8): consulta `nombre-disponible`; si no está libre, pone el `mensaje` de ERR-CAN-03 junto al campo. Si la consulta falla no se muestra nada: el backend lo revisa otra vez al registrar (CA5). Igual que el correo en HU1.
-  - Al registrar con éxito (CA1): muestra el `mensaje` (EXI-CAN-01) en un aviso de éxito sobre el botón, limpia el formulario (sin marcarlo como tocado) y vuelve a pedir la lista.
+  - Al registrar con éxito (CA1): muestra el `mensaje` (EXI-CAN-01) en un aviso de éxito sobre el botón, limpia el formulario (sin marcarlo como tocado) y vuelve a pedir la lista. Si esa nueva consulta falla, su mensaje va al aviso de error. El aviso de éxito se quita al volver a registrar.
   - Con error: ERR-GEN-01 a 03 van junto al campo que trae `campo`; ERR-CAN-03 junto al nombre, ERR-CAN-04 junto al tipo y ERR-CAN-05 junto al precio (tabla `CAMPO_POR_CODIGO`, como P4 de HU1, porque `ReglaNegocioException` responde sin `campo`); ERR-CAN-01, ERR-CAN-02 y cualquier otro, en el aviso de error. Sin `RespuestaError`, ERR-GEN-07. Se conserva lo escrito (AG-04).
+  - Mientras espera la respuesta del registro, el botón queda deshabilitado y no se envía dos veces.
+  - Si una de las tres consultas de la carga falla, `forkJoin` cancela las que siguen pendientes.
 - **CA en la pantalla:** ver la tabla siguiente, capa «Pantalla», con `HttpTestingController`.
 
 ## Criterios de aceptación → pruebas
@@ -105,19 +109,26 @@ Las filas de backend ya existen (pruebas de `Cancha`, `RegistrarCanchaCasoUso` y
 
 | CA | Qué se verifica | Prueba | Capa |
 |---|---|---|---|
-| CA1 | Con datos válidos envía `POST` con nombre recortado, tipo y precio; muestra EXI-CAN-01, limpia el formulario y vuelve a pedir la lista, que muestra la cancha nueva con su tipo, `$ 80.000` y «Disponible» | `canchas-escenario.spec.ts` · `it('CA1: …')` | Pantalla |
-| CA1 | La lista muestra nombre, nombre del tipo, precio en pesos y estado de cada cancha; no muestra el id | `it('CA1: muestra la lista …')` | Pantalla |
-| CA2 | Con el formulario vacío o inválido no envía nada y muestra ERR-GEN-01 en los tres campos a la vez; un 400 con `campo` pone cada mensaje junto a su campo | `it('CA2: …')` (dos pruebas) | Pantalla |
-| CA3 | El registro responde 404 ERR-CAN-01 → aviso con el mensaje. Al abrir, el encabezado responde 404 ERR-ESC-06 → aviso, sin lista ni formulario (P2) | `it('CA3: …')` | Pantalla |
-| CA4 | El registro responde 403 ERR-CAN-02 → aviso con el mensaje. Al abrir, la lista responde 403 ERR-CAN-02 → aviso, sin lista ni formulario | `it('CA4: …')` | Pantalla |
-| CA5 | El registro responde 422 ERR-CAN-03 → mensaje junto al nombre, se conserva lo escrito | `it('CA5: …')` | Pantalla |
+Las pruebas de la pantalla están en `escenarios/canchas-escenario/canchas-escenario.spec.ts`, salvo donde se indica otro archivo.
+
+| CA | Qué se verifica | Prueba | Capa |
+|---|---|---|---|
+| CA1 | Con datos válidos envía `POST` con el nombre recortado, el tipo y el precio como número; muestra EXI-CAN-01, limpia el formulario (sin errores) y vuelve a pedir la lista, que muestra la cancha nueva | `it('CA1: envía los datos, muestra EXI-CAN-01, …')`, `it('CA1: el mensaje de éxito se quita …')` | Pantalla |
+| CA1 | La lista muestra nombre, nombre del tipo, precio en pesos (`$ 80.000`) y estado de cada cancha, sin el id; título «N canchas», «1 cancha» o «0 canchas» | `it('CA1: muestra la lista …')` y las dos del título | Pantalla |
+| CA1 | El precio se ve en pesos con `es-CO` | `app.config.spec.ts` · `it('CA1 de HU6: …')` | Pantalla |
+| CA2 | Con el formulario vacío no envía nada y muestra ERR-GEN-01 en los tres campos a la vez; un 400 con `campo` pone cada mensaje junto a su campo | `it('CA2: con el formulario vacío …')`, `it('CA2: un 400 …')` | Pantalla |
+| CA3 | El registro responde 404 ERR-CAN-01 → aviso. Al abrir, el encabezado responde 404 ERR-ESC-06 → aviso, sin lista ni formulario (P2) | `it('CA3: si el escenario no existe muestra ERR-CAN-01 …')`, `it('CA3 (P2): …')` | Pantalla |
+| CA4 | El registro responde 403 ERR-CAN-02 → aviso. Al abrir, la lista responde 403 ERR-CAN-02 → aviso, sin lista | `it('CA4: si no es el propietario muestra ERR-CAN-02 en el aviso')`, `it('CA4: … sin lista ni formulario')` | Pantalla |
+| CA5 | El registro responde 422 ERR-CAN-03 → mensaje junto al nombre; se conserva lo escrito (AG-04) | `it('CA5: …')` | Pantalla |
 | CA6 | El registro responde 422 ERR-CAN-04 → mensaje junto al tipo | `it('CA6: …')` | Pantalla |
-| CA7 | Precio `0` al salir del campo → ERR-CAN-05 y no envía; el registro responde ERR-CAN-05 → mensaje junto al precio | `it('CA7: …')` | Pantalla |
-| CA8 | Al salir del nombre válido consulta `nombre-disponible`; si `disponible: false` muestra el `mensaje` junto al campo; si está libre o la consulta falla, nada; con el nombre vacío o de más de 50 caracteres no consulta | `it('CA8: …')` | Pantalla |
-| CA9 | Al salir de cada campo: nombre de 51 caracteres → ERR-GEN-03; precio `80.5.0` o con 9 enteros → ERR-GEN-02; vacío → ERR-GEN-01 | `it('CA9: …')` | Pantalla |
+| CA7 | Precio `0`, `0.00` o `-5` al salir del campo → ERR-CAN-05 y no envía; el registro responde ERR-CAN-05 → mensaje junto al precio | `it('CA7: un precio menor o igual a cero …')`, `it('CA7: si el backend responde ERR-CAN-05 …')` | Pantalla |
+| CA8 | Al salir del nombre válido consulta `nombre-disponible`; si `disponible: false` muestra el `mensaje` junto al campo; si está libre o la consulta falla, nada; con el nombre vacío o de más de 50 caracteres no consulta; ignora una respuesta de un nombre que ya cambió; el mensaje se quita al cambiar el nombre | `describe('CA8: nombre repetido al salir del campo')` (cinco pruebas) | Pantalla |
+| CA9 | Al salir de cada campo: nombre con solo espacios → ERR-GEN-01 y de 51 caracteres → ERR-GEN-03; precio vacío → ERR-GEN-01 y `80.5.0`, 9 enteros, 3 decimales, letras o `80.000,00` → ERR-GEN-02; tipo sin elegir → ERR-GEN-01 | `it('CA9: …')` (tres pruebas) | Pantalla |
 | CA10 | El selector lista los tipos de `GET /api/tipos-cancha` por su nombre y no ofrece crear ni editar | `it('CA10: …')` | Pantalla |
+| — | P2: encabezado con el nombre y el estado del escenario; AG-10: ERR-GEN-07 al abrir y al registrar; un solo envío mientras espera | `it('P2: …')`, `it('AG-10: …')` (dos), `it('no envía dos veces …')` | Pantalla |
+| — | P3: nombre visible de cada estado | `core/mensajes.service.spec.ts` · `describe('estado')` | Pantalla |
 | — | Servicio: rutas, método, cuerpo y respuestas de `CanchasService` y `EscenariosService` | `canchas.service.spec.ts`, `escenarios.service.spec.ts` | Pantalla |
-| — | La ruta es hija de `mis-escenarios` y exige sesión | `app.routes.spec.ts` | Pantalla |
+| — | La ruta es hija de `mis-escenarios`, que exige sesión; el enlace «Mis escenarios» lleva a `/mis-escenarios` (P1) | `app.routes.spec.ts`, `it('el enlace «Mis escenarios» …')` | Pantalla |
 
 ## Preguntas abiertas
 
