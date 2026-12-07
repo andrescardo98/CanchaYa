@@ -85,7 +85,7 @@ Ninguna por ahora.
 | HU3 | [HU3-actualizar-perfil](HU3-actualizar-perfil/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU5 | [HU5-registrar-escenario](HU5-registrar-escenario/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU6 | [HU6-registrar-cancha](HU6-registrar-cancha/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
-| HU7 | [HU7-definir-horario-atencion](HU7-definir-horario-atencion/spec.md) (solo la pantalla) | Implementada (backend) · Aprobada (pantalla) |
+| HU7 | [HU7-definir-horario-atencion](HU7-definir-horario-atencion/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU8 | [HU8-modificar-escenario](HU8-modificar-escenario/spec.md) | Implementada |
 | HU9 | [HU9-modificar-cancha](HU9-modificar-cancha/spec.md) | Implementada |
 | HU10 | [HU10-cambiar-estado-cancha](HU10-cambiar-estado-cancha/spec.md) | Implementada |

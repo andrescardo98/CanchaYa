@@ -1,6 +1,6 @@
 # HU7 · Definir un horario de atención (solo la pantalla)
 
-**Estado:** Implementada (backend, antes de `specs/`) · Aprobada (pantalla, 6-dic-2026) · **HU:** [HU7](../../docs/historias/HU7.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** solo la pantalla
+**Estado:** Implementada (backend, antes de `specs/`) · Implementada (pantalla, 6-dic-2026; aprobada el mismo día) · **HU:** [HU7](../../docs/historias/HU7.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** solo la pantalla
 
 El backend se implementó antes de que existiera esta carpeta (#15), así que esta especificación cubre **solo la pantalla** y el contrato se copia del código real. Reutiliza `MensajesService`, `RespuestaError`, `core/errores-formulario.ts` (`mensajeDeCampo`, `mostrarErroresDelBackend`), `core/validadores.ts` (`soloTocados`), `sesionGuard`, el interceptor del token y el estilo de tarjetas de HU5.
 
