@@ -236,13 +236,13 @@ def exportar_mensajes_frontend(origen: Path, relativo: str) -> None:
         if codigo and str(f[columna["Tipo"]] or "").strip() == "Usuario":
             mensajes[codigo] = str(f[columna["Mensaje"]]).strip()
     # El Excel no trae el nombre de cada campo ni su formato esperado: los tiene el backend
-    # (campo.*, formato.*, estado.* y ERR-GEN-03.sin-minimo), los que usan ManejadorErrores y CatalogoMensajes.
+    # (campo.*, formato.*, estado.*, dia.* y ERR-GEN-03.sin-minimo), los que usan ManejadorErrores y CatalogoMensajes.
     backend = propiedades(CATALOGO_BACKEND)
     mensajes["ERR-GEN-03.sin-minimo"] = backend["ERR-GEN-03.sin-minimo"]
     contenido = {
         "aviso": ("Archivo generado por scripts/exportar_docs.py. No lo edites a mano: cambia el "
                   "origen y vuelve a ejecutar el script. Los mensajes salen de "
-                  f"{relativo}; los campos, los formatos, los estados y ERR-GEN-03.sin-minimo, de "
+                  f"{relativo}; los campos, los formatos, los estados, los días y ERR-GEN-03.sin-minimo, de "
                   "projects/api/src/main/resources/catalogo-mensajes.properties."),
         "mensajes": mensajes,
         "campos": {k.removeprefix("campo."): v for k, v in backend.items()
@@ -252,6 +252,9 @@ def exportar_mensajes_frontend(origen: Path, relativo: str) -> None:
         # Nombre visible de cada estado: el {estado} que arma TextoCatalogo("estado." + valor)
         "estados": {k.removeprefix("estado."): v for k, v in backend.items()
                     if k.startswith("estado.")},
+        # Nombre de cada día (P4 de HU7): el {diaSemana} de ERR-HOR-04, en minúscula
+        "dias": {k.removeprefix("dia."): v for k, v in backend.items()
+                 if k.startswith("dia.")},
     }
     escribir(CATALOGO_FRONTEND, json.dumps(contenido, ensure_ascii=False, indent=2))
 

@@ -17,7 +17,7 @@
 
 - **Requisito de información:** Modelo de dominio enriquecido, hoja HorarioRecurrente: atributos y responsabilidad definir (políticas 1 a 5 y 13).
 - **Prototipo:** Prototipo «Horarios de atención»: Prototipos/Celular y Prototipos/Computador, archivo «08 Horarios de atención.png» (1.1.9.5 Artefactos apoyo).
-- **Catálogo de mensajes:** Catálogo de mensajes - CanchaYa.xlsx (1.1.9.5 Artefactos apoyo), hoja «Mensajes». Códigos usados en esta HU: EXI-HOR-01, ERR-GEN-01, ERR-GEN-02, ERR-GEN-03, ERR-GEN-04, ERR-HOR-01, ERR-HOR-02, ERR-HOR-03, ERR-HOR-04, ERR-HOR-13.
+- **Catálogo de mensajes:** Catálogo de mensajes - CanchaYa.xlsx (1.1.9.5 Artefactos apoyo), hoja «Mensajes». Códigos usados en esta HU: EXI-HOR-01, ERR-GEN-01, ERR-GEN-02, ERR-GEN-03, ERR-GEN-04, ERR-HOR-01, ERR-HOR-02, ERR-HOR-03, ERR-HOR-04, ERR-HOR-13, INF-HOR-02.
 - **Catálogo de parámetros:** Catálogo de parámetros - CanchaYa.xlsx (1.1.9.5 Artefactos apoyo). Parámetros usados en esta HU: PAR-HOR-01 (duración de la franja), PAR-HOR-02 (granularidad de horarios y bloqueos).
 - **Restricciones de diseño:** Las franjas no se guardan: se calculan en cada consulta a partir de los horarios recurrentes (HorarioRecurrente.calcularFranjas).
 - El horario se define para el escenario y rige para todas sus canchas.

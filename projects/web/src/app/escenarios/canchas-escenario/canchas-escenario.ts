@@ -8,25 +8,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, catchError, forkJoin, map, of } from 'rxjs';
-import { erroresDe, mensajeDeCampo, mostrarErroresDelBackend } from '../../core/errores-formulario';
+import { forkJoin } from 'rxjs';
+import { resultado } from '../../core/consultas';
+import { mensajeDeCampo, mensajeDeError, mostrarErroresDelBackend } from '../../core/errores-formulario';
 import { MensajesService } from '../../core/mensajes.service';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { Cancha, CanchasService, TipoCancha } from '../canchas.service';
 import { EncabezadoEscenario, EscenariosService } from '../escenarios.service';
 
 type Campo = 'nombre' | 'tipoCanchaId' | 'precioHora';
-
-/** La respuesta de una consulta de la carga: su valor o su error. */
-type Resultado<T> = { valor: T } | { error: unknown };
-
-/** Convierte el error de la consulta en un valor, para que no detenga a las demás de forkJoin. */
-function resultado<T>(consulta: Observable<T>): Observable<Resultado<T>> {
-  return consulta.pipe(
-    map((valor): Resultado<T> => ({ valor })),
-    catchError((error: unknown) => of<Resultado<T>>({ error })),
-  );
-}
 
 /**
  * Como @Digits(integer = 8, fraction = 2) de SolicitudRegistroCancha: hasta 8 cifras enteras y 2
@@ -252,12 +242,8 @@ export class CanchasEscenario {
     return ESTADOS_ACTIVOS.has(estado);
   }
 
-  /**
-   * Errores fuera del formulario (al abrir la pantalla o al recargar la lista): los mensajes del backend
-   * tal como llegan; si no hay `RespuestaError`, ERR-GEN-07 (AG-10).
-   */
+  /** Errores fuera del formulario: al abrir la pantalla o al recargar la lista. */
   private mensajeDelError(error: unknown): string {
-    const errores = erroresDe(error);
-    return errores?.length ? errores.map((e) => e.mensaje).join(' ') : this.mensajes.texto('ERR-GEN-07');
+    return mensajeDeError(error, this.mensajes);
   }
 }

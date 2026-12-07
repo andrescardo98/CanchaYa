@@ -40,6 +40,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./escenarios/canchas-escenario/canchas-escenario').then((m) => m.CanchasEscenario),
       },
+      {
+        path: ':escenarioId/horarios', // HU7
+        loadComponent: () =>
+          import('./escenarios/horarios-escenario/horarios-escenario').then((m) => m.HorariosEscenario),
+      },
     ],
   },
   // HU13 (P6): /administracion lleva a la administración de escenarios. Deja lugar para los tipos

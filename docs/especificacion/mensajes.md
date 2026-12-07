@@ -179,6 +179,7 @@
 | INF-ESC-03 | Información | Usuario | Escenario | No tenemos acceso a su ubicación. Puede buscar canchas por departamento y ciudad. | — | Criterio de aceptación de la HU | HU18 | Release 1 · Núcleo | D11. La búsqueda no se ordena por distancia. | — |
 | INF-TCA-01 | Información | Usuario | TipoCancha | Aún no hay tipos de cancha registrados. | — | Criterio de aceptación de la HU | HU14 | Release 2 · Segunda prioridad |  | — |
 | INF-HOR-01 | Información | Usuario | HorarioRecurrente | No hay franjas disponibles para esta fecha. | — | Criterio de aceptación de la HU | HU20 | Release 1 · Núcleo |  | — |
+| INF-HOR-02 | Información | Usuario | HorarioRecurrente | Sin horario de atención. | — | Convención general (AG-09, consultas sin resultados) | HU7 | Release 1 · Núcleo | Se muestra en cada día de la semana que no tiene horarios en la pantalla «Horarios de atención» (P6 de HU7). | — |
 | INF-ENC-01 | Información | Usuario | EncargadoEscenario | Este escenario no tiene encargados. Para asignar uno, ingrese el correo de un usuario con rol Administrador de cancha. | — | Criterio de aceptación de la HU | HU35 | Release 3 · Si hay tiempo |  | — |
 | INF-RES-01 | Información | Usuario | Reserva | Aún no tiene reservas. Busque una cancha cerca de usted para hacer la primera. | — | Criterio de aceptación de la HU | HU23 | Release 1 · Núcleo |  | — |
 | INF-RES-02 | Información | Usuario | Reserva | Para reservar debe iniciar sesión. Al hacerlo, volverá al resumen de su reserva. | — | Criterio de aceptación de la HU | HU21 | Release 1 · Núcleo | D17. | — |

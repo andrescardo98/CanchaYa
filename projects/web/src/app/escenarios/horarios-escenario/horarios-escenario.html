@@ -1,0 +1,98 @@
+<section class="horarios-escenario">
+  <!-- P1: «Mis escenarios» todavía no tiene una lista propia -->
+  <a class="volver" routerLink="/mis-escenarios"><span aria-hidden="true">‹</span> Mis escenarios</a>
+  <h1>Horarios de atención</h1>
+
+  @if (errorCarga(); as error) {
+    <p class="aviso" role="alert">{{ error }}</p>
+  } @else if (escenario(); as escenario) {
+    <!-- P2: nombre y estado del escenario, como en HU6 -->
+    <div class="escenario">
+      <span class="escenario__nombre">{{ escenario.nombre }}</span>
+      <span class="etiqueta" [class.etiqueta--activa]="estadoActivo(escenario.estado)">
+        {{ mensajes.estado(escenario.estado) }}
+      </span>
+    </div>
+
+    <div class="contenido">
+      <!-- CA1 y CA7: la semana con los horarios de cada día -->
+      <section class="tarjeta semana" aria-labelledby="titulo-semana">
+        <h2 id="titulo-semana">Horario semanal</h2>
+        <p class="apoyo">Aplica a todas las canchas del escenario. Las franjas de una hora se calculan a partir de aquí.</p>
+
+        <ul class="dias">
+          @for (fila of semana(); track fila.dia) {
+            <li class="dia">
+              <span class="dia__nombre">{{ mensajes.dia(fila.dia) }}</span>
+              <div class="dia__horarios">
+                @for (horario of fila.horarios; track horario.id) {
+                  <span class="horario">{{ horario.horaInicio }} a {{ horario.horaFin }}</span>
+                } @empty {
+                  <!-- P6, AG-09: un día vacío no se muestra en blanco -->
+                  <span class="dia__vacio">{{ mensajes.texto('INF-HOR-02') }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- CA1 a CA8: formulario «Nuevo horario» -->
+      <form
+        class="tarjeta nuevo-horario"
+        [formGroup]="formulario"
+        (ngSubmit)="agregar()"
+        aria-labelledby="titulo-nuevo-horario"
+        novalidate
+      >
+        <h2 id="titulo-nuevo-horario">Nuevo horario</h2>
+
+        <mat-form-field>
+          <mat-label>Día de la semana</mat-label>
+          <mat-select formControlName="diaSemana" placeholder="Seleccione…" [errorStateMatcher]="soloTocados">
+            @for (dia of dias; track dia) {
+              <mat-option class="opcion-dia" [value]="dia">{{ mensajes.dia(dia) }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ mensajeError('diaSemana') }}</mat-error>
+        </mat-form-field>
+
+        <!-- P3: solo horas en punto (RN-18) -->
+        <div class="horas">
+          <mat-form-field>
+            <mat-label>Hora de inicio</mat-label>
+            <mat-select formControlName="horaInicio" placeholder="--:--" [errorStateMatcher]="soloTocados">
+              @for (hora of horasInicio; track hora) {
+                <mat-option [value]="hora">{{ hora }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ mensajeError('horaInicio') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Hora de fin</mat-label>
+            <mat-select formControlName="horaFin" placeholder="--:--" [errorStateMatcher]="soloTocados">
+              @for (hora of horasFin; track hora) {
+                <mat-option [value]="hora">{{ hora }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ mensajeError('horaFin') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <p class="ayuda">Los horarios se definen en horas en punto.</p>
+
+        @if (aviso(); as aviso) {
+          <p class="aviso" role="alert">{{ aviso }}</p>
+        }
+        @if (exito(); as exito) {
+          <p class="exito" role="status">{{ exito }}</p>
+        }
+
+        <button mat-flat-button type="submit" [disabled]="enviando()">
+          <span aria-hidden="true">+</span> Agregar horario
+        </button>
+      </form>
+    </div>
+  }
+</section>

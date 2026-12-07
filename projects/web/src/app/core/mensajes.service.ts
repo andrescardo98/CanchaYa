@@ -17,6 +17,7 @@ export class MensajesService {
   private readonly campos: Record<string, string> = catalogo.campos;
   private readonly formatos: Record<string, string> = catalogo.formatos;
   private readonly estados: Record<string, string> = catalogo.estados;
+  private readonly dias: Record<string, string> = catalogo.dias;
 
   /** Los parámetros se reemplazan en el orden en que aparecen en el texto, como en el backend. */
   texto(codigo: string, ...parametros: Parametro[]): string {
@@ -42,6 +43,14 @@ export class MensajesService {
    */
   estado(valor: string): string {
     return buscar(this.estados, valor, 'el estado');
+  }
+
+  /**
+   * Nombre de un día de la semana (MIERCOLES → «miércoles»), el mismo {diaSemana} que el backend usa
+   * en ERR-HOR-04. Va en minúscula porque se usa dentro de la frase; la pantalla pone la mayúscula con CSS.
+   */
+  dia(valor: string): string {
+    return buscar(this.dias, valor, 'el día');
   }
 
   /** ERR-GEN-01. */

@@ -39,6 +39,12 @@ describe('rutas', () => {
     expect(componente).toBe(AdministracionEscenarios);
   });
 
+  it('HU7 (P1): los horarios del escenario son una ruta hija de /mis-escenarios, que exige sesión', () => {
+    const misEscenarios = ruta('/mis-escenarios');
+    expect(misEscenarios?.children?.map((r) => r.path)).toContain(':escenarioId/horarios');
+    expect(misEscenarios?.canActivate).toContain(sesionGuard);
+  });
+
   it('HU3 AG-11: /mi-perfil exige sesión', () => {
     expect(ruta('/mi-perfil')?.canActivate).toContain(sesionGuard);
   });

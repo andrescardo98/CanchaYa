@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
-import { erroresDe, mensajeDeCampo, mostrarErroresDelBackend } from './errores-formulario';
+import { erroresDe, mensajeDeCampo, mensajeDeError, mostrarErroresDelBackend } from './errores-formulario';
 import { MensajesService } from './mensajes.service';
 
 function respuesta(status: number, errores: { codigo: string; campo?: string; mensaje: string }[] | null) {
@@ -100,6 +100,22 @@ describe('errores-formulario', () => {
       expect(mostrarErroresDelBackend(formulario(), respuesta(0, null), {}, mensajes)).toBe(
         mensajes.texto('ERR-GEN-07'),
       );
+    });
+  });
+
+  // Errores fuera del formulario: al abrir una pantalla o al recargar una lista (HU6, HU7)
+  describe('mensajeDeError', () => {
+    it('une los mensajes del backend tal como llegan', () => {
+      const error = respuesta(403, [
+        { codigo: 'ERR-HOR-02', mensaje: 'primero' },
+        { codigo: 'ERR-X', mensaje: 'segundo' },
+      ]);
+      expect(mensajeDeError(error, mensajes)).toBe('primero segundo');
+    });
+
+    it('AG-10: sin RespuestaError es ERR-GEN-07', () => {
+      expect(mensajeDeError(respuesta(0, null), mensajes)).toBe(mensajes.texto('ERR-GEN-07'));
+      expect(mensajeDeError(new Error('otro'), mensajes)).toBe(mensajes.texto('ERR-GEN-07'));
     });
   });
 });
