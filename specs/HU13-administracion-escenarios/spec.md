@@ -1,6 +1,6 @@
 # HU13 · Administración de escenarios (solo la pantalla)
 
-**Estado:** Implementada (backend, antes de `specs/`; arreglo de concurrencia en [HU13-activar-inactivar-escenario](../HU13-activar-inactivar-escenario/spec.md)) · Aprobada (pantalla, 6-dic-2026) · **HU:** [HU13](../../docs/historias/HU13.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** solo la pantalla
+**Estado:** Implementada (backend, antes de `specs/`; arreglo de concurrencia en [HU13-activar-inactivar-escenario](../HU13-activar-inactivar-escenario/spec.md)) · Implementada (pantalla, 6-dic-2026), salvo INF-ESC-04 (P10) · **HU:** [HU13](../../docs/historias/HU13.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** solo la pantalla
 
 El backend se implementó antes de que existiera esta carpeta (pull request #13), así que esta especificación cubre **solo la pantalla** y el contrato se copia del código real. La otra especificación de HU13 solo cubre el arreglo de concurrencia y no repite el contrato; por eso esta va en una carpeta aparte, como [HU1-formato-celular](../HU1-formato-celular/spec.md). Reutiliza lo que dejaron HU1, HU2 y HU5: `MensajesService`, `RespuestaError`, `sesionGuard`, el interceptor que agrega el token, `EscenariosService` y los avisos de éxito y de error de `registro-escenario`.
 
@@ -94,7 +94,7 @@ Catálogo (P9): se trae, con las mismas líneas, el cambio de `dcf1c90` (rama de
   - Qué botón tiene cada fila sale del `estado` que respondió el backend: con INACTIVO envía ACTIVO, y con ACTIVO envía INACTIVO. La pantalla no revisa nada más (RT-01): si hay reservas futuras, lo dice el backend (CA7).
   - Sin confirmación antes de inactivar (P3, AG-08).
   - Mientras espera la respuesta del cambio, el botón de esa fila queda deshabilitado para no enviarlo dos veces. Las demás filas siguen activas.
-  - La lista vacía no se muestra en blanco: en lugar de la tabla va INF-ESC-04 con `mensajes.texto('INF-ESC-04', …)` (P7, AG-09). Pasa también cuando la última fila sale de la tabla por P4.
+  - La lista vacía no se debe mostrar en blanco: en lugar de la tabla va INF-ESC-04 con `mensajes.texto('INF-ESC-04', …)` (P7, AG-09), también cuando la última fila sale de la tabla por P4. **Hoy queda el respaldo de P7:** la tabla sin filas, porque INF-ESC-04 todavía no está en el Excel (P10). Cuando esté, se regenera el catálogo y se cambia la plantilla y la prueba `AG-09`.
 - **Respuestas del backend:**
   - Lista `200`: se muestran las filas en el orden en que llegan (por nombre).
   - Lista `403` ERR-GEN-06 y cualquier otro error con `RespuestaError`: el `mensaje` en el aviso de error, sin tabla y sin INF-ESC-04, porque no es una lista vacía sino una que no se pudo traer (P8). Sin `RespuestaError` (sin conexión o 500): `mensajes.texto('ERR-GEN-07')` (AG-10). El 401 lo atiende el interceptor de HU2.
@@ -114,21 +114,24 @@ Las filas Dominio, Caso de uso, Persistencia, REST y Punta a punta ya existen; l
 | CA1 | Al abrir pide todos y muestra nombre, ciudad, propietario y el nombre del estado; al elegir «Inactivos» pide `?estado=INACTIVO` y muestra solo lo que llega | `administracion-escenarios.spec.ts` · `it('CA1: …')` | Pantalla |
 | CA1 | `estado('ACTIVO')` e `estado('INACTIVO')` devuelven «Activo» e «Inactivo» del catálogo | `mensajes.service.spec.ts` · `describe('estado')` (traída de `dcf1c90`) | Pantalla |
 | CA1 | Con el filtro «Inactivos», activar un escenario lo quita de la tabla; con «Todos» se queda con su nuevo estado | `administracion-escenarios.spec.ts` · `it('CA1: la fila sale de la tabla si ya no coincide con el filtro')` | Pantalla |
-| AG-09 | Una lista vacía muestra INF-ESC-04 en lugar de la tabla, también cuando sale la última fila | `administracion-escenarios.spec.ts` · `it('AG-09: …')` | Pantalla |
+| AG-09 | Hoy, respaldo de P7: una lista vacía muestra la tabla sin filas y sin aviso. Cuando exista INF-ESC-04, la prueba pasa a revisar ese mensaje (P10) | `administracion-escenarios.spec.ts` · `it('AG-09 (respaldo de P7 mientras no exista INF-ESC-04): …')` | Pantalla |
 | CA2 | Activa, guarda y responde EXI-ESC-03 con el nuevo estado | `EscenarioCambiarEstadoTest.ca2…`, `CambiarEstadoEscenarioCasoUsoTest.ca2ActivaGuardaYDespuesAvisaAlPropietario`, `EstadoEscenarioControllerTest.ca2Ca3RespondeExiEsc03ConElNuevoEstado`, `CambioEstadoEscenarioPuntaAPuntaTest.ca2YCa8ActivaYAvisaAlPropietario` | Dominio, Caso de uso, REST, Punta a punta |
 | CA2, CA3 | `cambiarEstado(id, estado)` hace `PATCH /escenarios/{id}/estado` con `{ estado }` | `escenarios.service.spec.ts` · `it('CA2, CA3: …')` | Pantalla |
 | CA2 | «Activar» en una fila INACTIVO envía ACTIVO; con `200` la fila queda «Activo» con «Inactivar» y se muestra EXI-ESC-03 | `administracion-escenarios.spec.ts` · `it('CA2: …')` | Pantalla |
 | CA3 | Inactiva sin reservas futuras | `EscenarioCambiarEstadoTest.ca3…`, `CambioEstadoEscenarioPuntaAPuntaTest.ca3InactivaUnEscenarioSinReservasFuturas` | Dominio, Punta a punta |
 | CA3 | «Inactivar» en una fila ACTIVO envía INACTIVO; con `200` la fila queda «Inactivo» con «Activar» y se muestra EXI-ESC-03 | `administracion-escenarios.spec.ts` · `it('CA3: …')` | Pantalla |
 | CA4, CA5, CA7 | Cada regla incumplida responde su mensaje con su código HTTP | `EstadoEscenarioControllerTest.ca4Ca5Ca7LasReglasIncumplidasRespondenSuMensaje` y las pruebas `ca4`, `ca5`, `ca7` de dominio, caso de uso y punta a punta | Dominio, Caso de uso, REST, Punta a punta |
-| CA4, CA5, CA6, CA7 | Un error del cambio (404 ERR-ESC-06, 403 ERR-ESC-08, 422 ERR-ESC-09, 422 ERR-ESC-14) muestra su `mensaje` tal como llega y la fila no cambia | `administracion-escenarios.spec.ts` · `it('CA4, CA5, CA6, CA7: …')` (un caso por código) | Pantalla |
+| CA4, CA5, CA6, CA7 | Un error del cambio (404 ERR-ESC-06, 403 ERR-ESC-08, 422 ERR-ESC-09, 422 ERR-ESC-14) muestra su `mensaje` tal como llega y la fila no cambia | `administracion-escenarios.spec.ts` · `it.each('%s: con %s (%i) muestra el mensaje tal como llega y la fila no cambia')` (un caso por código: CA4, CA5, CA6 y CA7) | Pantalla |
 | CA5 | Un usuario sin el rol recibe ERR-GEN-06 al pedir la lista (y ERR-ESC-08 al cambiar el estado) | `CambioEstadoEscenarioPuntaAPuntaTest.ca5ElPropietarioNoPuedeActivarSuEscenarioNiVerLaLista` | Punta a punta |
 | CA5 | La pantalla muestra ERR-GEN-06 de la lista en el aviso, sin tabla ni INF-ESC-04 (P8) | `administracion-escenarios.spec.ts` · `it('CA5: …')` | Pantalla |
 | CA6 | El estado enviado es igual al actual: ERR-ESC-09 | `EscenarioCambiarEstadoTest.ca6ElEstadoEnviadoEsIgualAlActual`, `CambiarEstadoEscenarioCasoUsoTest.ca6…`, `CambioEstadoEscenarioPuntaAPuntaTest.ca6ElEscenarioYaEstaActivo` | Dominio, Caso de uso, Punta a punta |
 | CA8 | El correo sale después de guardar y, si falla, no revierte | `CambiarEstadoEscenarioCasoUsoTest.ca8…`, `CambioEstadoEscenarioPuntaAPuntaTest.ca8SiElCorreoFallaElCambioDeEstadoSeMantiene` | Caso de uso, Punta a punta. No se ve en la pantalla |
-| — | El botón de la fila queda deshabilitado mientras espera la respuesta | `administracion-escenarios.spec.ts` · `it('deshabilita el botón de la fila mientras espera')` | Pantalla |
+| CA7 | Un error del cambio llega a quien llamó al servicio | `escenarios.service.spec.ts` · `it('CA7: deja pasar el error del backend…')` | Pantalla |
+| CA1 | Pulsar el filtro elegido no lo deja sin filtro; si se cambia de filtro antes de que llegue la lista, solo cuenta la del último (`switchMap`) | `administracion-escenarios.spec.ts` · `it('CA1: pulsar el filtro que ya está elegido…')`, `it('CA1: si se cambia de filtro antes de que llegue la lista…')` | Pantalla |
+| — | El botón de la fila queda deshabilitado mientras espera la respuesta; los de las demás filas siguen activos | `administracion-escenarios.spec.ts` · `it('deshabilita el botón de la fila mientras espera…')` | Pantalla |
+| — | Cada acción borra el aviso anterior | `administracion-escenarios.spec.ts` · `it('cada acción borra el aviso anterior…')` | Pantalla |
 | AG-10 | Sin `RespuestaError` (status 0 o 500), en la lista o en el cambio, muestra ERR-GEN-07 | `administracion-escenarios.spec.ts` · `it('AG-10: …')` | Pantalla |
-| AG-11 | `/administracion` redirige a `/administracion/escenarios` y exige sesión | `app.routes.spec.ts` (la prueba de CA5 de HU2 que ya existe, ajustada a la ruta hija) | Pantalla |
+| AG-11 | `/administracion` exige sesión y redirige a `/administracion/escenarios`, que carga la pantalla | `app.routes.spec.ts` · `it('CA5: /mis-escenarios y /administracion exigen sesión')` (de HU2, sin cambios) y `it('HU13 (P6): /administracion lleva a /administracion/escenarios…')` | Pantalla |
 
 ## Preguntas abiertas
 
