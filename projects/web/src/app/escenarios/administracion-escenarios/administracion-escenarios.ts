@@ -20,6 +20,7 @@ type Filtro = EstadoEscenario | 'TODOS';
   selector: 'app-administracion-escenarios',
   imports: [MatButtonModule, MatChipsModule, MatTableModule],
   templateUrl: './administracion-escenarios.html',
+  styleUrl: './administracion-escenarios.scss',
 })
 export class AdministracionEscenarios {
   private readonly escenarios = inject(EscenariosService);

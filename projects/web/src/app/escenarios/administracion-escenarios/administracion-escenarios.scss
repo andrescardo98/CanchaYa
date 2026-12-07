@@ -1,0 +1,108 @@
+// Primero el celular (AG-21): la tabla completa dentro de su tarjeta, que se desplaza hacia los lados
+// sin mover la página (P5). En el computador cabe completa, como en el prototipo
+// «09 Administración de escenarios».
+.administracion-escenarios {
+  max-width: 1216px;
+  margin: 0 auto;
+  padding-top: 16px;
+}
+
+h1 {
+  margin: 0 0 8px;
+}
+
+.apoyo {
+  margin: 0 0 24px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.filtros {
+  display: block;
+  margin-bottom: 16px;
+}
+
+// EXI-ESC-03 y los errores, encima de la tabla (P4), con el mismo patrón de HU5
+.aviso,
+.exito {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font: var(--mat-sys-body-medium);
+}
+
+.aviso {
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.exito {
+  background-color: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+// P5: el desplazamiento horizontal va en este contenedor, no en la página
+.tabla {
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+table {
+  width: 100%;
+  min-width: 720px;
+  background: transparent;
+}
+
+th.mat-mdc-header-cell {
+  background-color: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  text-transform: uppercase;
+}
+
+td.mat-mdc-cell {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+tr.mat-mdc-row:last-child td {
+  border-bottom: none;
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font: var(--mat-sys-label-medium);
+  background-color: var(--canchaya-advertencia);
+  color: var(--canchaya-on-advertencia);
+}
+
+.etiqueta--activo {
+  background-color: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.acciones {
+  text-align: end;
+  white-space: nowrap;
+}
+
+// El encabezado de la columna del botón: lo lee un lector de pantalla, pero no se ve
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+  table {
+    min-width: 0;
+  }
+}

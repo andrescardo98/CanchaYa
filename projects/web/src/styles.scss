@@ -48,6 +48,11 @@ html {
     )
   );
 
+  // Advertencia: Material 3 no trae este rol, así que se agrega con el ámbar del prototipo
+  // (por ejemplo, la etiqueta «Inactivo» de HU13). Las pantallas usan estas variables, no el color.
+  --canchaya-advertencia: #fcefc7;
+  --canchaya-on-advertencia: #5c4300;
+
   // Botón relleno: verde, esquinas de 10 px y 42 px de alto
   @include mat.button-overrides(
     (
