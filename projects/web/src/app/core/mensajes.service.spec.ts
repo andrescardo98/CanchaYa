@@ -107,4 +107,17 @@ describe('MensajesService', () => {
       expect(() => mensajes.estado('BORRADO')).toThrow('El catálogo no tiene el estado BORRADO');
     });
   });
+
+  // P4 de HU7: el {diaSemana} de ERR-HOR-04, en minúscula porque va dentro de la frase
+  describe('dia', () => {
+    it('devuelve el nombre del día en minúscula, con su tilde', () => {
+      expect(mensajes.dia('LUNES')).toBe('lunes');
+      expect(mensajes.dia('MIERCOLES')).toBe('miércoles');
+      expect(mensajes.dia('SABADO')).toBe('sábado');
+    });
+
+    it('falla si el día no está en el catálogo', () => {
+      expect(() => mensajes.dia('FESTIVO')).toThrow('El catálogo no tiene el día FESTIVO');
+    });
+  });
 });
