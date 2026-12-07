@@ -12,7 +12,7 @@ Depende de la pantalla de HU6 ([HU6-registrar-cancha](../HU6-registrar-cancha/sp
 - Dominio: [HorarioRecurrente](../../docs/dominio/horariorecurrente.md), responsabilidad `definir` (políticas 1 a 5 y 13). Ya implementadas en `HorarioRecurrente.definir` y `DefinirHorarioCasoUso`.
 - Mensajes ([mensajes.md](../../docs/especificacion/mensajes.md)): EXI-HOR-01, ERR-HOR-01 a 04 y 13, ERR-GEN-01 a 04 y ERR-GEN-07 para fallas inesperadas (AG-10). Todos están en `core/catalogo-mensajes.json`; `campos` trae `diaSemana`, `horaInicio` y `horaFin`. Con el encabezado de HU6 también se ven ERR-ESC-06 y ERR-ESC-07. Faltan:
   - Los nombres de los días: `dia.LUNES`… están en `catalogo-mensajes.properties` pero **no** en el JSON (P4).
-  - INF-HOR-02, para el día sin horarios (P6, AG-09). Es nuevo y va en el Excel (P6b).
+  - INF-HOR-02, para el día sin horarios (P6, AG-09). Se agregó al Excel (P6b).
 - Parámetros: PAR-HOR-01 (franja de una hora) y PAR-HOR-02 (horas en punto), los dos «No (regla fija)» y **Definidos**. La pantalla no lee ninguno: las listas de horas se arman con un ciclo de horas en punto, porque la granularidad es fija (P3).
 - Aspectos generales: AG-01 a AG-04 (validar al salir del campo y al guardar; con éxito se limpia el formulario), AG-07 (ningún texto suelto), AG-09 (una lista vacía no se muestra en blanco), AG-10, AG-11 (exige sesión), AG-12 (la propiedad la revisa el servidor), AG-14 (el id no se muestra), AG-21 (celular y computador).
 - Decisiones: D10 (franjas de una hora), D18 (horas en punto), D27 (las horas son de reloj local en `America/Bogota`, sin fecha, así que no hay conversión), D39.
@@ -83,7 +83,7 @@ No cambia: el backend ya está ([`HorarioController`](../../projects/api/src/mai
 Fuera de `projects/web` solo cambian:
 
 - `scripts/exportar_docs.py`: la sección `dias` del JSON, generada de las claves `dia.*` que ya están en `catalogo-mensajes.properties`, después de la sección `estados` que agrega HU6 (P4).
-- El Excel del catálogo de mensajes: INF-HOR-02 (P6). Lo agrega el desarrollador y luego se vuelve a ejecutar el script. Como solo lo usa la pantalla, no va en `catalogo-mensajes.properties`.
+- El Excel del catálogo de mensajes y el Tallaje: INF-HOR-02 (P6, P6b). Como solo lo usa la pantalla, no va en `catalogo-mensajes.properties`.
 
 El código del backend no cambia.
 
@@ -101,6 +101,7 @@ El código del backend no cambia.
   - `escenarios/horarios-escenario/horarios-escenario.ts` (+ `.html`, `.scss`, `.spec.ts`): componente standalone con el encabezado, la lista y el formulario reactivo. Angular Material `MatFormField`, `MatSelect`, `MatButton`, `MatIcon` y `MatError`/`MatHint`. Lee `escenarioId` de la ruta.
   - `escenarios/horarios.service.ts`: `listar(escenarioId)` (`GET`) y `definir(escenarioId, datos)` (`POST`, devuelve el `mensaje`). Como un `@Service` de Spring que envuelve un cliente HTTP. HU11 y HU12 le agregarán `modificar` y `eliminar`.
   - `escenarios/escenarios.service.ts`: `consultar(id)`, de HU6, para el encabezado (P2).
+  - Se comparten con HU6, sin cambiar su comportamiento, las piezas que las dos pantallas necesitan: `core/consultas.ts` (`resultado`, para que el error de una consulta no detenga a las demás de `forkJoin`), `mensajeDeError` en `core/errores-formulario.ts` (los mensajes del backend tal como llegan o ERR-GEN-07) y `escenarios/_pantalla-escenario.scss` (enlace «‹ Mis escenarios», encabezado, tarjetas y avisos). Antes estaban dentro de la pantalla de canchas.
   - `core/mensajes.service.ts`: `dia(valor)` devuelve el nombre del día de la sección `dias` (P4), en minúscula como en el catálogo. La mayúscula inicial de la lista y del selector se pone con CSS (`text-transform: capitalize`).
 - **Formulario:** validaciones que solo guían (AC-03.1, AG-01, AG-02) y repiten las de `SolicitudDefinirHorario` y la política 3. Los textos salen de `MensajesService`:
 
@@ -116,7 +117,7 @@ El código del backend no cambia.
   - Al pulsar «Agregar horario» con errores se muestran todos (AG-03) y no sale la petición (CA2, CA5).
   - Mientras espera la respuesta, el botón queda deshabilitado para no definir dos veces.
   - El error de un campo solo se muestra cuando ya se salió de él o se intentó enviar (`soloTocados`).
-- **Al abrir:** se piden el escenario (`GET /api/escenarios/{id}`, encabezado de HU6) y los horarios. Si alguno responde con `RespuestaError`, el `mensaje` va en el aviso y **no** se muestran la lista ni el formulario. Si el escenario no existe, el usuario ve ERR-ESC-06 (del encabezado), no ERR-HOR-01; y si no es el propietario, ERR-ESC-07 o ERR-HOR-02. No es un defecto, como en P2 de HU6: CA3 y CA4 hablan de ejecutar la acción de guardar y se prueban con el `POST`. Sin `RespuestaError`, ERR-GEN-07 (AG-10).
+- **Al abrir:** se piden el escenario (`GET /api/escenarios/{id}`, encabezado de HU6) y los horarios. Si alguno responde con `RespuestaError`, el `mensaje` va en el aviso y **no** se muestran la lista ni el formulario. Como en HU6, manda el error de la lista (los de la HU) sobre el del encabezado, sin depender de cuál llega primero: si el escenario no existe, el usuario ve ERR-HOR-01 (CA3), y si no es el propietario, ERR-HOR-02 (CA4). ERR-ESC-06 o ERR-ESC-07 solo se ven si falla únicamente el encabezado. Sin `RespuestaError`, ERR-GEN-07 (AG-10).
 - **Respuestas del `POST`:**
   - `201`: se limpia el formulario, se vuelve a pedir la lista (así el nuevo horario aparece en su día y en su orden, como lo ordena el backend) y se muestra el `mensaje` (EXI-HOR-01) en un aviso de éxito arriba del formulario, con el patrón de HU5 (`<p class="exito" role="alert">`) (CA1, CA7, AG-04).
   - `400` con `campo`: cada `mensaje` junto a su campo (CA2).
@@ -143,7 +144,9 @@ Las filas de Dominio, Caso de uso, Persistencia, REST y Punta a punta ya existen
 | CA3 | El escenario no existe: ERR-HOR-01 | `DefinirHorarioCasoUsoTest.ca3ElEscenarioNoExiste`, `ListarHorariosCasoUsoTest.ca3ElEscenarioNoExiste`, `DefinirHorarioPuntaAPuntaTest.ca3ElEscenarioNoExiste`, `HorarioControllerTest.ca3Ca4Ca5Ca8LasReglasIncumplidasRespondenSuMensaje` | Caso de uso, Punta a punta, REST |
 | CA3, CA4 | Si el `POST` responde ERR-HOR-01 o ERR-HOR-02, su `mensaje` va en el aviso y se conservan los datos | `horarios-escenario.spec.ts` · `it('CA3, CA4: …')` | Pantalla |
 | CA4 | Quien no es el propietario, incluido el encargado: ERR-HOR-02 | `HorarioRecurrenteTest.ca4QuienNoEsElPropietarioNoDefineHorarios`, `ca4SinSolicitanteTambienEsErrHor02`, `DefinirHorarioCasoUsoTest.ca4ElEncargadoDeSedeNoDefineHorarios`, `ListarHorariosCasoUsoTest.ca4QuienNoEsElPropietarioNoVeLosHorarios`, `DefinirHorarioPuntaAPuntaTest.ca4OtroAdministradorNoDefineNiVeLosHorarios` | Dominio, Caso de uso, Punta a punta |
-| — | Si un `GET` al abrir responde con `RespuestaError` (ERR-ESC-06, ERR-ESC-07, ERR-HOR-02), su `mensaje` va en el aviso y no se muestran ni la lista ni el formulario | `horarios-escenario.spec.ts` · `it('al abrir, un error del backend…')` | Pantalla |
+| CA3 | Al abrir, si el escenario no existe, el mensaje de la lista (ERR-HOR-01) manda sobre el del encabezado (ERR-ESC-06) | `horarios-escenario.spec.ts` · `it('CA3: si el escenario no existe…')` | Pantalla |
+| — | Si un `GET` al abrir responde con `RespuestaError` (ERR-HOR-02 de la lista, o ERR-ESC-07 solo del encabezado), su `mensaje` va en el aviso y no se muestran ni la lista ni el formulario | `horarios-escenario.spec.ts` · `it('al abrir, un error de la lista…')`, `it('al abrir, si solo falla el encabezado…')` | Pantalla |
+| P2 | El encabezado muestra el nombre y el estado del escenario | `horarios-escenario.spec.ts` · `it('P2: …')` | Pantalla |
 | CA5 | Fin igual o anterior al inicio: ERR-HOR-03 | `HorarioRecurrenteTest.ca5LaHoraDeFinNoEsMayorQueLaDeInicio`, `DefinirHorarioPuntaAPuntaTest.ca5Ca6Ca8NoSeGuardaNada` | Dominio, Punta a punta |
 | CA5 | Con inicio 10:00 y fin 09:00 (o iguales), al salir del campo se muestra ERR-HOR-03 junto a la hora de fin y al guardar no sale la petición | `horarios-escenario.spec.ts` · `it('CA5: …')` | Pantalla |
 | CA5 | Si el backend responde ERR-HOR-03, su `mensaje` va junto a la hora de fin | `horarios-escenario.spec.ts` · `it('CA5: …del backend')` | Pantalla |
@@ -158,12 +161,12 @@ Las filas de Dominio, Caso de uso, Persistencia, REST y Punta a punta ya existen
 
 ## Preguntas abiertas
 
-- **P6b · Texto de INF-HOR-02 (bloquea T3).** Falta que el desarrollador lo agregue al Excel del catálogo de mensajes (hoja «Mensajes», tipo Usuario, HU7) y vuelva a ejecutar `scripts/exportar_docs.py`. Propuesta: «Sin horario de atención.». Es corto porque se repite en cada día vacío; qué hacer lo dice la tarjeta «Nuevo horario», que está al lado.
+Ninguna. Todas se resolvieron el 6-dic-2026:
 
-Las demás se resolvieron el 6-dic-2026:
+- **P6b · Texto de INF-HOR-02 → «Sin horario de atención.».** Con permiso del desarrollador, se agregó al Excel del catálogo de mensajes (hoja «Mensajes», después de INF-HOR-01; tipo Usuario, objeto HorarioRecurrente, origen «Convención general (AG-09)», HU7) y a la lista de códigos de la hoja HU7 del Tallaje, y se regeneraron `docs/` y el JSON con el script. Es corto porque se repite en cada día vacío; qué hacer lo dice la tarjeta «Nuevo horario», que está al lado.
 
 - **P1 · Ruta → de acuerdo.** `/mis-escenarios/:escenarioId/horarios`, con el mismo id que `GET` y `POST /api/escenarios/{escenarioId}/horarios`, como la de HU6. Va como hija de `mis-escenarios`, con `sesionGuard` en la ruta padre, como en HU5.
-- **P2 · Encabezado → B, ordenando las ramas.** HU3 y HU5 ya tienen su pantalla en `main` (#43, #44); falta HU6. Se une HU6 y después esta rama se actualiza sobre `main`, así que el encabezado se reutiliza y no queda como tarea pendiente. Si HU6 se demora, el respaldo es la opción A: sin encabezado. Si el escenario no existe, `GET /api/escenarios/{id}` responde ERR-ESC-06 y no ERR-HOR-01; CA3 se prueba con el `POST`.
+- **P2 · Encabezado → B, ordenando las ramas.** HU3 y HU5 ya tienen su pantalla en `main` (#43, #44); falta HU6. Se une HU6 y después esta rama se actualiza sobre `main`, así que el encabezado se reutiliza y no queda como tarea pendiente. HU6 se unió el 6-dic-2026 (#46). Si el escenario no existe, `GET /api/escenarios/{id}` responde ERR-ESC-06; la pantalla muestra ERR-HOR-01 porque manda el error de la lista (ver «Al abrir»), y CA3 se prueba también con el `POST`.
 - **P3 · Horas → A, con listas distintas.** Inicio de 00:00 a 22:00 y fin de 01:00 a 23:00. El backend usa `LocalTime` y compara `horaFin.isAfter(horaInicio)`: no puede representar la medianoche (24:00), y HU11 ya lo deja fuera. Un fin en 00:00 siempre fallaría con ERR-HOR-03, y un inicio en 23:00 no tendría ningún fin válido. Ninguna HU pide horarios que terminen a la medianoche. Consecuencias: CA8 no se puede provocar desde la pantalla y se prueba en el backend, como CA5 de HU3; CA5 sí se revisa al salir del campo (ERR-HOR-03), como ERR-CAN-05 en HU6; ERR-GEN-02 no aplica en estos campos y ERR-GEN-01 sí. Las listas se arman con un ciclo, sin parámetro, porque la granularidad es fija.
 - **P4 · Días → de acuerdo, sobre el cambio de HU6.** `dias` se agrega en el script después de `estados` (HU6), para no chocar en el mismo bloque. `dia.*` sigue en minúscula porque ERR-HOR-04 lo usa dentro de la frase; la mayúscula de la lista va con CSS.
 - **P5 · Íconos de editar y eliminar → no van.** Editar es de HU11 (`PUT /api/horarios/{id}`) y eliminar de HU12 (`DELETE`, con su confirmación CNF por AG-08).

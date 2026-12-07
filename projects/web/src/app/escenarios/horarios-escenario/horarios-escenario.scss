@@ -1,0 +1,70 @@
+// Primero el celular (AG-21): cada día con su nombre arriba y sus horarios debajo, y la semana y el
+// formulario uno debajo del otro. En el computador el nombre va a la izquierda de los horarios y las
+// tarjetas lado a lado, como en el prototipo «08 Horarios de atención».
+@use '../pantalla-escenario';
+
+.horarios-escenario {
+  max-width: 1216px;
+  margin: 0 auto;
+  padding-top: 16px;
+}
+
+// --- Horario semanal (CA1, CA7) -------------------------------------------------------------
+.dias {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 14px;
+}
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+// P4: el catálogo trae el día en minúscula porque ERR-HOR-04 lo usa dentro de la frase
+.dia__nombre {
+  font: var(--mat-sys-body-large);
+  text-transform: capitalize;
+}
+
+.dia__horarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// Pastilla de cada horario, en el verde claro del prototipo
+.horario {
+  padding: 6px 14px;
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  white-space: nowrap;
+}
+
+// P6: INF-HOR-02 en el día sin horarios
+.dia__vacio {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+@media (min-width: 960px) {
+  .dia {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .dia__nombre {
+    flex: 0 0 120px;
+  }
+}

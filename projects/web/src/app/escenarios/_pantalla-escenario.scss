@@ -1,0 +1,102 @@
+// Piezas comunes de las pantallas de un escenario del administrador de cancha (canchas en HU6,
+// horarios en HU7): el enlace «‹ Mis escenarios», el encabezado con el nombre y el estado, las
+// tarjetas y los avisos. Cada pantalla lo incluye con @use; Angular lo copia en sus estilos.
+
+.volver {
+  display: inline-flex;
+  gap: 6px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+h1 {
+  margin: 8px 0 16px;
+}
+
+// --- Encabezado: nombre y estado del escenario (P2 de HU6) ---------------------------------
+.escenario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.escenario__nombre {
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+}
+
+// Etiqueta de estado: verde si está DISPONIBLE o ACTIVO; gris si no
+.etiqueta {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  white-space: nowrap;
+
+  &--activa {
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
+    color: var(--mat-sys-primary);
+  }
+}
+
+// --- Tarjetas: en el celular una debajo de la otra; en el computador, lado a lado -----------
+.contenido {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.tarjeta {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container-lowest);
+
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+    font-weight: 600;
+  }
+}
+
+.apoyo {
+  margin: 4px 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Error al abrir la pantalla o ERR-GEN-07 (AG-10), como en las pantallas de identidad
+.aviso {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-body-medium);
+}
+
+// Mensaje de éxito (EXI-*), con los colores del tema
+.exito {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-medium);
+}
+
+@media (min-width: 960px) {
+  .contenido {
+    grid-template-columns: 2fr 1fr;
+  }
+}

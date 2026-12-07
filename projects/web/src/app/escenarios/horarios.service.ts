@@ -50,6 +50,7 @@ export class HorariosService {
   }
 
   private url(escenarioId: string): string {
-    return `${environment.apiUrl}/escenarios/${escenarioId}/horarios`;
+    // El id viene de la dirección de la pantalla: se codifica para que no cambie la ruta del backend
+    return `${environment.apiUrl}/escenarios/${encodeURIComponent(escenarioId)}/horarios`;
   }
 }

@@ -42,6 +42,15 @@ export function erroresDe(error: unknown): RespuestaError['errores'] | undefined
 }
 
 /**
+ * Errores fuera del formulario (al abrir una pantalla o al recargar una lista): los mensajes del
+ * backend tal como llegan; si no hay `RespuestaError`, ERR-GEN-07 (AG-10).
+ */
+export function mensajeDeError(error: unknown, mensajes: MensajesService): string {
+  const errores = erroresDe(error);
+  return errores?.length ? errores.map((e) => e.mensaje).join(' ') : mensajes.texto('ERR-GEN-07');
+}
+
+/**
  * Pone cada error del backend junto a su campo: el `campo` del 400 o, para las reglas del dominio que
  * responden sin `campo`, el de la tabla `campoPorCodigo` de la pantalla. Devuelve el texto del aviso
  * con los que no tienen dónde ir (para que ningún error se pierda), ERR-GEN-07 si no llegó una
