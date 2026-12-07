@@ -278,5 +278,151 @@ describe('HorariosEscenario', () => {
       expect(error('horaInicio')).toBeUndefined();
       expect(error('horaFin')).toBeUndefined();
     });
+
+    describe('al agregar', () => {
+      const definido = 'El horario de atención se definió correctamente.';
+      const MARTES: Horario = { id: 'h9', diaSemana: 'MARTES', horaInicio: '16:00', horaFin: '23:00' };
+
+      async function llenar(dia = 'martes', inicio = '16:00', fin = '23:00') {
+        await elegir('diaSemana', dia);
+        await elegir('horaInicio', inicio);
+        await elegir('horaFin', fin);
+      }
+
+      function envio() {
+        return backend.expectOne((p) => p.method === 'POST' && p.url === URL_HORARIOS);
+      }
+
+      function responderError(status: number, errores: { codigo: string; campo?: string; mensaje: string }[]) {
+        envio().flush({ errores }, { status, statusText: 'Error' });
+        harness.detectChanges();
+      }
+
+      async function valores(): Promise<string[]> {
+        return Promise.all((['diaSemana', 'horaInicio', 'horaFin'] as Campo[]).map(async (c) => (await selector(c)).getValueText()));
+      }
+
+      it('CA1: envía el día y las horas, muestra EXI-HOR-01, limpia el formulario y vuelve a pedir la lista', async () => {
+        await llenar();
+        agregar();
+
+        const peticion = envio();
+        expect(peticion.request.body).toEqual({ diaSemana: 'MARTES', horaInicio: '16:00', horaFin: '23:00' });
+        peticion.flush(
+          { codigo: 'EXI-HOR-01', mensaje: definido, horario: MARTES },
+          { status: 201, statusText: 'Created' },
+        );
+        backend.expectOne((p) => p.method === 'GET' && p.url === URL_HORARIOS).flush([...HORARIOS, MARTES]);
+        harness.detectChanges();
+
+        expect(texto(pagina.querySelector('.exito'))).toBe(definido);
+        expect(dias()[1].horarios).toEqual(['16:00 a 23:00']);
+        // AG-04: el formulario queda limpio y sin errores
+        expect(await valores()).toEqual(['Seleccione…', '--:--', '--:--']);
+        expect(error('diaSemana')).toBeUndefined();
+        expect(error('horaFin')).toBeUndefined();
+      });
+
+      it('CA7: un segundo horario del mismo día queda junto al primero después de recargar la lista', async () => {
+        await llenar('lunes', '14:00', '23:00');
+        agregar();
+
+        envio().flush(
+          { codigo: 'EXI-HOR-01', mensaje: definido, horario: HORARIOS[1] },
+          { status: 201, statusText: 'Created' },
+        );
+        backend.expectOne((p) => p.method === 'GET' && p.url === URL_HORARIOS).flush(HORARIOS);
+        harness.detectChanges();
+
+        expect(dias()[0].horarios).toEqual(['06:00 a 12:00', '14:00 a 23:00']);
+      });
+
+      it('mientras espera la respuesta, el botón queda deshabilitado', async () => {
+        await llenar();
+        agregar();
+
+        expect(pagina.querySelector<HTMLButtonElement>('form button[type="submit"]')!.disabled).toBe(true);
+        envio().flush({ codigo: 'EXI-HOR-01', mensaje: definido, horario: MARTES }, { status: 201, statusText: 'Created' });
+        backend.expectOne((p) => p.method === 'GET' && p.url === URL_HORARIOS).flush([MARTES]);
+        harness.detectChanges();
+        expect(pagina.querySelector<HTMLButtonElement>('form button[type="submit"]')!.disabled).toBe(false);
+      });
+
+      it('CA2: muestra junto a su campo los errores del backend', async () => {
+        await llenar();
+        agregar();
+        responderError(400, [
+          { codigo: 'ERR-GEN-02', campo: 'diaSemana', mensaje: 'texto del día' },
+          { codigo: 'ERR-GEN-02', campo: 'horaInicio', mensaje: 'texto de la hora' },
+        ]);
+
+        expect(error('diaSemana')).toBe('texto del día');
+        expect(error('horaInicio')).toBe('texto de la hora');
+        expect(pagina.querySelector('.nuevo-horario .aviso')).toBeNull();
+      });
+
+      it('CA5: si el backend responde ERR-HOR-03, su mensaje va junto a la hora de fin', async () => {
+        await llenar();
+        agregar();
+        responderError(422, [{ codigo: 'ERR-HOR-03', mensaje: mensajes.texto('ERR-HOR-03') }]);
+
+        expect(error('horaFin')).toBe(mensajes.texto('ERR-HOR-03'));
+      });
+
+      it('CA3, CA4: ERR-HOR-01 y ERR-HOR-02 van en el aviso tal como llegan y se conservan los datos', async () => {
+        for (const [status, codigo] of [
+          [404, 'ERR-HOR-01'],
+          [403, 'ERR-HOR-02'],
+        ] as const) {
+          await llenar();
+          agregar();
+          responderError(status, [{ codigo, mensaje: mensajes.texto(codigo) }]);
+
+          expect(texto(pagina.querySelector('.nuevo-horario .aviso')), codigo).toBe(mensajes.texto(codigo));
+          expect(await valores()).toEqual(['martes', '16:00', '23:00']);
+        }
+      });
+
+      it('CA6: ERR-HOR-04 va en el aviso con el día y se conservan los datos', async () => {
+        const cruce = 'El horario se cruza con otro horario ya definido para el lunes.';
+        await llenar('lunes', '10:00', '13:00');
+        agregar();
+        responderError(422, [{ codigo: 'ERR-HOR-04', mensaje: cruce }]);
+
+        expect(texto(pagina.querySelector('.nuevo-horario .aviso'))).toBe(cruce);
+        expect(await valores()).toEqual(['lunes', '10:00', '13:00']);
+        expect(pagina.querySelector('.exito')).toBeNull();
+      });
+
+      it('CA8: si aun así llega ERR-HOR-13, va en el aviso', async () => {
+        await llenar();
+        agregar();
+        responderError(422, [{ codigo: 'ERR-HOR-13', mensaje: mensajes.texto('ERR-HOR-13') }]);
+
+        expect(texto(pagina.querySelector('.nuevo-horario .aviso'))).toBe(mensajes.texto('ERR-HOR-13'));
+      });
+
+      it('AG-10: sin RespuestaError muestra ERR-GEN-07 y se conservan los datos', async () => {
+        await llenar();
+        agregar();
+        envio().flush(null, { status: 0, statusText: 'Unknown Error' });
+        harness.detectChanges();
+
+        expect(texto(pagina.querySelector('.nuevo-horario .aviso'))).toBe(mensajes.texto('ERR-GEN-07'));
+        expect(await valores()).toEqual(['martes', '16:00', '23:00']);
+      });
+
+      it('AG-10: si falla la recarga de la lista, su error va en el aviso', async () => {
+        await llenar();
+        agregar();
+        envio().flush({ codigo: 'EXI-HOR-01', mensaje: definido, horario: MARTES }, { status: 201, statusText: 'Created' });
+        backend
+          .expectOne((p) => p.method === 'GET' && p.url === URL_HORARIOS)
+          .flush(null, { status: 500, statusText: 'Error' });
+        harness.detectChanges();
+
+        expect(texto(pagina.querySelector('.nuevo-horario .aviso'))).toBe(mensajes.texto('ERR-GEN-07'));
+      });
+    });
   });
 });

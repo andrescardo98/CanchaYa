@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,7 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { resultado } from '../../core/consultas';
-import { mensajeDeCampo, mensajeDeError } from '../../core/errores-formulario';
+import { mensajeDeCampo, mensajeDeError, mostrarErroresDelBackend } from '../../core/errores-formulario';
 import { MensajesService } from '../../core/mensajes.service';
 import { soloTocados } from '../../core/validadores';
 import { EncabezadoEscenario, EscenariosService } from '../escenarios.service';
@@ -40,6 +40,15 @@ function finMayorQueInicio(control: AbstractControl<string | null>): ValidationE
 }
 
 /**
+ * Las reglas del dominio responden sin `campo` (ReglaNegocioException). Esta tabla solo dice junto a qué
+ * campo se muestra cada mensaje; no decide nada. ERR-HOR-04 (CA6) y ERR-HOR-13 (CA8) tocan al horario
+ * completo o a cualquiera de las dos horas, y van al aviso con ERR-HOR-01, ERR-HOR-02 y cualquier otro.
+ */
+const CAMPO_POR_CODIGO: Record<string, Campo> = {
+  'ERR-HOR-03': 'horaFin', // CA5
+};
+
+/**
  * Pantalla «Horarios de atención» de un escenario (HU7), prototipo «08 Horarios de atención». Al
  * abrir trae a la vez el escenario (encabezado, P2) y sus horarios (CA1). Si el backend responde un
  * error (ERR-HOR-01, ERR-HOR-02, ERR-ESC-06, ERR-ESC-07), lo muestra tal como llega y no muestra la
@@ -55,6 +64,7 @@ export class HorariosEscenario {
   protected readonly mensajes = inject(MensajesService);
   private readonly horariosService = inject(HorariosService);
   private readonly escenariosService = inject(EscenariosService);
+  private readonly destruir = inject(DestroyRef);
 
   /** El mismo id de GET y POST /api/escenarios/{escenarioId}/horarios (P1). */
   private readonly escenarioId = inject(ActivatedRoute).snapshot.paramMap.get('escenarioId')!;
@@ -69,6 +79,15 @@ export class HorariosEscenario {
 
   /** Error al abrir la pantalla: el mensaje del backend tal como llega, o ERR-GEN-07 (AG-10). */
   protected readonly errorCarga = signal<string | null>(null);
+
+  /** EXI-HOR-01 tal como llega (CA1). */
+  protected readonly exito = signal<string | null>(null);
+
+  /** Error del envío que no va junto a un campo (ERR-HOR-01, 02, 04, 13) o ERR-GEN-07 (AG-10). */
+  protected readonly aviso = signal<string | null>(null);
+
+  /** Mientras espera la respuesta no se vuelve a enviar. */
+  protected readonly enviando = signal(false);
 
   /** Formulario «Nuevo horario». Sin id ni escenario: el id lo pone el servidor y el escenario es el de la ruta. */
   protected readonly formulario = new FormGroup({
@@ -113,11 +132,51 @@ export class HorariosEscenario {
   }
 
   protected agregar(): void {
+    if (this.enviando()) {
+      return;
+    }
+    this.exito.set(null);
+    this.aviso.set(null);
     // CA2 y CA5: con datos inválidos no se envía nada y se muestran todos los mensajes (AG-03)
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;
     }
+
+    this.enviando.set(true);
+    const { diaSemana, horaInicio, horaFin } = this.formulario.getRawValue();
+    this.horariosService
+      // Con el formulario válido los tres tienen valor (Validators.required)
+      .definir(this.escenarioId, { diaSemana: diaSemana!, horaInicio: horaInicio!, horaFin: horaFin! })
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        next: (mensaje) => {
+          // CA1: mensaje de éxito, formulario limpio (sin marcar como tocado) y lista actualizada
+          this.exito.set(mensaje);
+          this.formulario.reset();
+          this.enviando.set(false);
+          this.recargarHorarios();
+        },
+        error: (error: unknown) => {
+          // AG-04: se conserva lo elegido
+          this.aviso.set(mostrarErroresDelBackend(this.formulario, error, CAMPO_POR_CODIGO, this.mensajes));
+          this.enviando.set(false);
+        },
+      });
+  }
+
+  /**
+   * CA1 y CA7: la lista se vuelve a pedir para que el horario nuevo quede en su día y en el orden del
+   * backend. Si falla, el error va al aviso.
+   */
+  private recargarHorarios(): void {
+    this.horariosService
+      .listar(this.escenarioId)
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        next: (horarios) => this.horarios.set(horarios),
+        error: (error: unknown) => this.aviso.set(mensajeDeError(error, this.mensajes)),
+      });
   }
 
   /** CA2 y CA5: ERR-GEN-01 si falta el dato; ERR-HOR-03 si la hora de fin no es mayor que la de inicio. */

@@ -82,7 +82,16 @@
 
         <p class="ayuda">Los horarios se definen en horas en punto.</p>
 
-        <button mat-flat-button type="submit"><span aria-hidden="true">+</span> Agregar horario</button>
+        @if (aviso(); as aviso) {
+          <p class="aviso" role="alert">{{ aviso }}</p>
+        }
+        @if (exito(); as exito) {
+          <p class="exito" role="status">{{ exito }}</p>
+        }
+
+        <button mat-flat-button type="submit" [disabled]="enviando()">
+          <span aria-hidden="true">+</span> Agregar horario
+        </button>
       </form>
     </div>
   }
