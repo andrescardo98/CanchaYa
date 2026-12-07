@@ -112,10 +112,11 @@
 
       <mat-form-field class="celular__numero">
         <mat-label>Número de celular</mat-label>
+        <!-- type="text" con inputmode="numeric": tel-national (el número sin el indicativo) no es válido con type="tel" (S6840 de Sonar) -->
         <input
           matInput
           formControlName="numeroCelular"
-          type="tel"
+          type="text"
           inputmode="numeric"
           autocomplete="tel-national"
           [errorStateMatcher]="soloTocados"

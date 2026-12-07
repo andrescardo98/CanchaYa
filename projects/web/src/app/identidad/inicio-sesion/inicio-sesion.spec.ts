@@ -109,7 +109,10 @@ describe('InicioSesion', () => {
         peticion.flush({ token: 'token-de-prueba', rol, venceEn: '2026-11-26T23:00:00Z' });
         await harness.fixture.whenStable();
 
-        expect(TestBed.inject(Router).url).toBe(PAGINA_INICIO[rol]);
+        // La página de inicio puede redirigir (/mis-escenarios lleva a /mis-escenarios/nuevo, P1 de HU5)
+        // y pedir sus propios datos al backend (los departamentos); aquí solo importa a dónde llegó
+        expect(TestBed.inject(Router).url.startsWith(PAGINA_INICIO[rol])).toBe(true);
+        backend.match(() => true);
         expect(TestBed.inject(SesionService).token()).toBe('token-de-prueba');
       });
     }

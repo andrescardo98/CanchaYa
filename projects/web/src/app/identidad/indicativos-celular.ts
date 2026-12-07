@@ -33,3 +33,29 @@ export const INDICATIVOS_CELULAR: readonly IndicativoCelular[] = [
 ];
 
 export const INDICATIVO_POR_DEFECTO: CodigoPais = 'CO';
+
+const POR_CODIGO = new Map(INDICATIVOS_CELULAR.map((i) => [i.codigo, i]));
+
+/** El país de un código, con su indicativo y su bandera. */
+export function paisDe(codigo: CodigoPais): IndicativoCelular {
+  return POR_CODIGO.get(codigo)!;
+}
+
+/** HU1 CA14, HU3 CA9: el celular como lo recibe el backend, «+» + indicativo + número (+573001234567). */
+export function unirCelular(codigo: CodigoPais, numero: string): string {
+  return `+${paisDe(codigo).indicativo}${numero.trim()}`;
+}
+
+/**
+ * HU3 CA1: el celular guardado (+573001234567) partido en el país y el número, para llenar el selector y
+ * el campo. Como ningún indicativo es el comienzo de otro, a lo sumo un país coincide. Si ninguno
+ * coincide (cuentas de antes de la política 17), queda Colombia con los dígitos sin el «+» (P6): el
+ * backend responde ERR-USU-17 si se guarda sin corregirlo.
+ */
+export function separarCelular(numeroCelular: string): { indicativo: CodigoPais; numero: string } {
+  const digitos = numeroCelular.replace(/^\+/, '');
+  const pais = INDICATIVOS_CELULAR.find((i) => digitos.startsWith(i.indicativo));
+  return pais
+    ? { indicativo: pais.codigo, numero: digitos.slice(pais.indicativo.length) }
+    : { indicativo: INDICATIVO_POR_DEFECTO, numero: digitos };
+}

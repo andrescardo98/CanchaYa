@@ -3,12 +3,27 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { EscenariosService } from './escenarios.service';
+import { DatosRegistroEscenario, EscenariosService } from './escenarios.service';
 
-// El backend es EscenarioController (GET /api/escenarios/{id}, de HU8); aquí lo reemplaza HttpTestingController
+// El backend es EscenarioController (POST /api/escenarios, multipart, de HU5, y GET /api/escenarios/{id},
+// de HU8); aquí lo reemplaza HttpTestingController
 describe('EscenariosService', () => {
   let escenarios: EscenariosService;
   let backend: HttpTestingController;
+
+  const datos: DatosRegistroEscenario = {
+    nombre: '  Sintéticas San Antonio ',
+    descripcion: ' Dos canchas de fútbol 5 ',
+    direccion: ' Calle 10 # 20-30 ',
+    ciudadId: 'c1',
+    latitud: 6.153421,
+    longitud: -75.374512,
+    telefonoContacto: ' +573001234567 ',
+    correoContacto: ' contacto@sinteticas.com ',
+  };
+
+  const foto = (nombre: string) =>
+    new File([new Uint8Array([0xff, 0xd8, 0xff])], nombre, { type: 'image/jpeg' });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -19,6 +34,83 @@ describe('EscenariosService', () => {
   });
 
   afterEach(() => backend.verify());
+
+  it('CA1: envía la parte «datos» en JSON sin espacios sobrantes y una parte «fotos» por archivo, y devuelve EXI-ESC-01', async () => {
+    const fotos = [foto('cancha.jpg'), foto('fachada.jpg')];
+    const respuesta = firstValueFrom(escenarios.registrar(datos, fotos));
+
+    const peticion = backend.expectOne(`${environment.apiUrl}/escenarios`);
+    expect(peticion.request.method).toBe('POST');
+    const cuerpo = peticion.request.body as FormData;
+    expect(cuerpo).toBeInstanceOf(FormData);
+
+    // @RequestPart("datos") lee esta parte como JSON por su tipo de contenido
+    const parteDatos = cuerpo.get('datos') as Blob;
+    expect(parteDatos.type).toBe('application/json');
+    // AG-06: recortados como SolicitudRegistroEscenario
+    expect(JSON.parse(await parteDatos.text())).toEqual({
+      nombre: 'Sintéticas San Antonio',
+      descripcion: 'Dos canchas de fútbol 5',
+      direccion: 'Calle 10 # 20-30',
+      ciudadId: 'c1',
+      latitud: 6.153421,
+      longitud: -75.374512,
+      telefonoContacto: '+573001234567',
+      correoContacto: 'contacto@sinteticas.com',
+    });
+    // P4: se envían todas las fotos, sin revisarlas
+    expect((cuerpo.getAll('fotos') as File[]).map((archivo) => archivo.name)).toEqual([
+      'cancha.jpg',
+      'fachada.jpg',
+    ]);
+
+    peticion.flush(
+      {
+        codigo: 'EXI-ESC-01',
+        mensaje:
+          'El escenario se registró correctamente. Será visible para los jugadores cuando el administrador del sistema lo active.',
+        id: 'e1',
+      },
+      { status: 201, statusText: 'Created' },
+    );
+
+    expect(await respuesta).toBe(
+      'El escenario se registró correctamente. Será visible para los jugadores cuando el administrador del sistema lo active.',
+    );
+  });
+
+  it('CA1: sin fotos ni opcionales, los opcionales en blanco van como null y no hay parte «fotos»', async () => {
+    escenarios.registrar({ ...datos, descripcion: '   ', correoContacto: '' }, []).subscribe();
+
+    const peticion = backend.expectOne(`${environment.apiUrl}/escenarios`);
+    const cuerpo = peticion.request.body as FormData;
+    expect(JSON.parse(await (cuerpo.get('datos') as Blob).text())).toMatchObject({
+      descripcion: null,
+      correoContacto: null,
+    });
+    expect(cuerpo.has('fotos')).toBe(false);
+    peticion.flush(
+      { codigo: 'EXI-ESC-01', mensaje: 'ok', id: 'e1' },
+      { status: 201, statusText: 'Created' },
+    );
+  });
+
+  it('CA3: deja pasar el error del backend para que la pantalla lo muestre', async () => {
+    const respuesta = firstValueFrom(escenarios.registrar(datos, []));
+    backend.expectOne(`${environment.apiUrl}/escenarios`).flush(
+      {
+        errores: [
+          {
+            codigo: 'ERR-ESC-01',
+            mensaje: 'Solo un administrador de cancha puede registrar escenarios.',
+          },
+        ],
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+
+    await expect(respuesta).rejects.toMatchObject({ status: 403 });
+  });
 
   it('P2 de HU6: consulta el escenario y entrega el nombre y el estado para el encabezado', async () => {
     const id = '6f1c2a34-0000-4000-8000-000000000001';
