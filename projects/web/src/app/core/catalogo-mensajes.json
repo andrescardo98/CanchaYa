@@ -124,6 +124,7 @@
     "INF-ESC-03": "No tenemos acceso a su ubicación. Puede buscar canchas por departamento y ciudad.",
     "INF-TCA-01": "Aún no hay tipos de cancha registrados.",
     "INF-HOR-01": "No hay franjas disponibles para esta fecha.",
+    "INF-HOR-02": "Sin horario de atención.",
     "INF-ENC-01": "Este escenario no tiene encargados. Para asignar uno, ingrese el correo de un usuario con rol Administrador de cancha.",
     "INF-RES-01": "Aún no tiene reservas. Busque una cancha cerca de usted para hacer la primera.",
     "INF-RES-02": "Para reservar debe iniciar sesión. Al hacerlo, volverá al resumen de su reserva.",
