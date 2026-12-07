@@ -14,6 +14,18 @@ export const routes: Routes = [
     loadComponent: () => import('./identidad/registro/registro').then((m) => m.Registro),
   },
   { path: 'canchas', component: PaginaPendiente }, // HU18: buscar canchas no exige sesión
-  { path: 'mis-escenarios', component: PaginaPendiente, canActivate: [sesionGuard] },
+  {
+    // El guard de la ruta padre protege también a sus hijas (P1 de HU6)
+    path: 'mis-escenarios',
+    canActivate: [sesionGuard],
+    children: [
+      { path: '', component: PaginaPendiente }, // La lista «Mis escenarios» todavía no tiene HU
+      {
+        path: ':escenarioId/canchas', // HU6
+        loadComponent: () =>
+          import('./escenarios/canchas-escenario/canchas-escenario').then((m) => m.CanchasEscenario),
+      },
+    ],
+  },
   { path: 'administracion', component: PaginaPendiente, canActivate: [sesionGuard] }, // HU13
 ];
