@@ -90,4 +90,21 @@ describe('MensajesService', () => {
       );
     });
   });
+
+  // P3 de HU6: el {estado} que el backend arma con TextoCatalogo("estado." + valor)
+  describe('estado', () => {
+    it('devuelve el nombre visible del estado de una cancha', () => {
+      expect(mensajes.estado('DISPONIBLE')).toBe('Disponible');
+      expect(mensajes.estado('INACTIVA')).toBe('Inactiva');
+    });
+
+    it('devuelve el nombre visible del estado de un escenario', () => {
+      expect(mensajes.estado('ACTIVO')).toBe('Activo');
+      expect(mensajes.estado('INACTIVO')).toBe('Inactivo');
+    });
+
+    it('falla si el estado no está en el catálogo', () => {
+      expect(() => mensajes.estado('BORRADO')).toThrow('El catálogo no tiene el estado BORRADO');
+    });
+  });
 });

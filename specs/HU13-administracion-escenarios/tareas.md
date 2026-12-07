@@ -2,7 +2,7 @@
 
 [spec.md](spec.md) está **Aprobada**. En cada tarea se escribe primero la prueba del criterio.
 
-- [ ] T1 · Catálogo · Traer de `dcf1c90` (rama de HU6), con las mismas líneas, la sección `estados` en `exportar_docs.py`, `MensajesService.estado(valor)` y su prueba; regenerar `catalogo-mensajes.json` con el script (con INF-ESC-04 si ya está en el Excel) y revisar el diff (P9, P7)
+- [x] T1 · Catálogo · Traer de `dcf1c90` (rama de HU6), con las mismas líneas, la sección `estados` en `exportar_docs.py`, `MensajesService.estado(valor)` y su prueba; regenerar `catalogo-mensajes.json` con el script (con INF-ESC-04 si ya está en el Excel) y revisar el diff (P9, P7). INF-ESC-04 todavía no está en el Excel: se regenera de nuevo cuando esté (P10)
 - [ ] T2 · Pantalla · `escenarios.service.ts`: `listarAdministracion(estado?)` y `cambiarEstado(id, estado)`, con sus interfaces (CA1, CA2, CA3)
 - [ ] T3 · Pantalla · Ruta `/administracion/escenarios` con `/administracion` que redirige ahí y `sesionGuard` en la ruta padre; ajustar `app.routes.spec.ts` y el comentario de `PaginaPendiente` (AG-11, P6)
 - [ ] T4 · Pantalla · `administracion-escenarios`: tabla, filtros, carga de la lista, INF-ESC-04 si está vacía y errores de la lista (CA1, CA5, AG-09, AG-10)
