@@ -22,8 +22,18 @@ interface RespuestaRegistroEscenario {
   id: string;
 }
 
-/** EstadoEscenario del dominio. Su nombre visible sale de MensajesService.estado() (P9 de HU13). */
+/**
+ * El enum EstadoEscenario de escenarios.domain en el backend. Su nombre visible sale de
+ * MensajesService.estado() (P9 de HU13).
+ */
 export type EstadoEscenario = 'ACTIVO' | 'INACTIVO';
+
+/** Lo que usa el encabezado de las pantallas del escenario: su nombre y su estado (P2 de HU6). */
+export interface EncabezadoEscenario {
+  id: string;
+  nombre: string;
+  estado: EstadoEscenario;
+}
 
 /**
  * RespuestaEscenarioAdministracion: una fila de la lista de HU13 (CA1). El id sirve para cambiar
@@ -83,6 +93,17 @@ export class EscenariosService {
     return this.http
       .post<RespuestaRegistroEscenario>(this.url, cuerpo)
       .pipe(map((respuesta) => respuesta.mensaje));
+  }
+
+  /**
+   * P2 de HU6: GET /api/escenarios/{id} (HU8) solo responde al propietario. De RespuestaEscenario solo
+   * se toman el nombre y el estado; si no es el propietario o el escenario no existe, el error llega
+   * tal como lo responde el backend (ERR-ESC-07 o ERR-ESC-06).
+   */
+  consultar(id: string): Observable<EncabezadoEscenario> {
+    return this.http
+      .get<EncabezadoEscenario>(`${this.url}/${encodeURIComponent(id)}`)
+      .pipe(map(({ id, nombre, estado }) => ({ id, nombre, estado })));
   }
 
   /**

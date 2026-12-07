@@ -1,0 +1,117 @@
+<section class="canchas-escenario">
+  <!-- P1: «Mis escenarios» todavía es una página pendiente -->
+  <a class="volver" routerLink="/mis-escenarios"><span aria-hidden="true">‹</span> Mis escenarios</a>
+  <h1>Canchas</h1>
+
+  @if (errorCarga(); as error) {
+    <p class="aviso" role="alert">{{ error }}</p>
+  } @else if (escenario(); as escenario) {
+    <!-- P2: nombre y estado del escenario -->
+    <div class="escenario">
+      <span class="escenario__nombre">{{ escenario.nombre }}</span>
+      <span class="etiqueta" [class.etiqueta--activa]="estadoActivo(escenario.estado)">
+        {{ mensajes.estado(escenario.estado) }}
+      </span>
+    </div>
+
+    <div class="contenido">
+      <!-- CA1: la lista que se actualiza después de registrar -->
+      <section class="tarjeta lista" aria-labelledby="titulo-lista">
+        <h2 id="titulo-lista">{{ canchas().length }} {{ canchas().length === 1 ? 'cancha' : 'canchas' }}</h2>
+        <p class="apoyo">Solo las canchas disponibles aparecen en la búsqueda.</p>
+
+        <!-- En el celular la tabla se desplaza a lo ancho, como en el prototipo -->
+        <div class="tabla">
+          <table mat-table [dataSource]="canchas()">
+            <ng-container matColumnDef="nombre">
+              <th mat-header-cell *matHeaderCellDef>Nombre</th>
+              <td mat-cell *matCellDef="let cancha">{{ cancha.nombre }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="tipo">
+              <th mat-header-cell *matHeaderCellDef>Tipo</th>
+              <td mat-cell *matCellDef="let cancha">{{ nombreTipo(cancha.tipoCanchaId) }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="precioHora">
+              <th mat-header-cell *matHeaderCellDef>Precio por hora</th>
+              <td mat-cell *matCellDef="let cancha">
+                {{ cancha.precioHora | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="estado">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let cancha">
+                <span class="etiqueta" [class.etiqueta--activa]="estadoActivo(cancha.estado)">{{
+                  mensajes.estado(cancha.estado)
+                }}</span>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+            <tr mat-row *matRowDef="let cancha; columns: columnas"></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- CA1 a CA10: formulario «Nueva cancha» -->
+      <form
+        class="tarjeta nueva-cancha"
+        [formGroup]="formulario"
+        (ngSubmit)="registrar()"
+        aria-labelledby="titulo-nueva-cancha"
+        novalidate
+      >
+        <h2 id="titulo-nueva-cancha">Nueva cancha</h2>
+
+        <mat-form-field>
+          <mat-label>Nombre</mat-label>
+          <input
+            matInput
+            formControlName="nombre"
+            placeholder="Ej.: Cancha 4"
+            [errorStateMatcher]="soloTocados"
+            (blur)="verificarNombre()"
+          />
+          <mat-hint>Único dentro del escenario.</mat-hint>
+          <mat-error>{{ mensajeError('nombre') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Tipo de cancha</mat-label>
+          <!-- CA10: solo los tipos del catálogo, sin opciones para crearlos ni editarlos -->
+          <mat-select formControlName="tipoCanchaId" placeholder="Seleccione…" [errorStateMatcher]="soloTocados">
+            @for (tipo of tipos(); track tipo.id) {
+              <mat-option [value]="tipo.id">{{ tipo.nombre }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ mensajeError('tipoCanchaId') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Precio por hora (COP)</mat-label>
+          <input
+            matInput
+            formControlName="precioHora"
+            inputmode="decimal"
+            placeholder="80000"
+            [errorStateMatcher]="soloTocados"
+          />
+          <mat-error>{{ mensajeError('precioHora') }}</mat-error>
+        </mat-form-field>
+
+        @if (aviso(); as aviso) {
+          <p class="aviso" role="alert">{{ aviso }}</p>
+        }
+        @if (exito(); as exito) {
+          <p class="exito" role="status">{{ exito }}</p>
+        }
+
+        <button mat-flat-button type="submit" [disabled]="enviando()">
+          <span aria-hidden="true">+</span> Registrar cancha
+        </button>
+      </form>
+    </div>
+  }
+</section>

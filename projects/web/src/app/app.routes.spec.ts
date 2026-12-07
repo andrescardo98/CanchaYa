@@ -19,6 +19,14 @@ describe('rutas', () => {
     expect(ruta('/administracion')?.canActivate).toContain(sesionGuard);
   });
 
+  it('HU6 (P1): las canchas del escenario son una ruta hija de /mis-escenarios, que exige sesión', () => {
+    const misEscenarios = ruta('/mis-escenarios');
+    const hijas = misEscenarios?.children?.map((r) => r.path);
+    expect(hijas).toContain(':escenarioId/canchas');
+    // La hija no repite el guard: Angular revisa primero el de la ruta padre
+    expect(misEscenarios?.canActivate).toContain(sesionGuard);
+  });
+
   it('HU13 (P6): /administracion lleva a /administracion/escenarios, que carga la administración de escenarios', async () => {
     const hijas = ruta('/administracion')?.children ?? [];
     expect(hijas.find((r) => r.path === '')).toMatchObject({
