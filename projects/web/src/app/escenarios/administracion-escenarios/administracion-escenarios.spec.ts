@@ -103,8 +103,8 @@ describe('AdministracionEscenarios', () => {
     expect(await (await filtro('Todos')).isSelected()).toBe(true);
     // El nombre del estado sale del catálogo (P9), no del valor del backend
     expect(await filas()).toEqual([
-      ['Canchas El Porvenir', 'Rionegro', 'Carolina Ospina', mensajes.estado('INACTIVO')],
-      ['Gol Center Marinilla', 'Marinilla', 'Hernán Giraldo', mensajes.estado('ACTIVO')],
+      ['Canchas El Porvenir', 'Rionegro', 'Carolina Ospina', mensajes.estado('INACTIVO'), 'Activar'],
+      ['Gol Center Marinilla', 'Marinilla', 'Hernán Giraldo', mensajes.estado('ACTIVO'), 'Inactivar'],
     ]);
     // AG-14: el id no se muestra
     expect(pagina.textContent).not.toContain('e1');
@@ -120,7 +120,7 @@ describe('AdministracionEscenarios', () => {
     expect(await (await filtro('Inactivos')).isSelected()).toBe(true);
     expect(await (await filtro('Todos')).isSelected()).toBe(false);
     expect(await filas()).toEqual([
-      ['Canchas El Porvenir', 'Rionegro', 'Carolina Ospina', mensajes.estado('INACTIVO')],
+      ['Canchas El Porvenir', 'Rionegro', 'Carolina Ospina', mensajes.estado('INACTIVO'), 'Activar'],
     ]);
 
     await (await filtro('Activos')).select();
@@ -188,5 +188,184 @@ describe('AdministracionEscenarios', () => {
 
     expect(await filas()).toEqual([]);
     expect(aviso()).toBeNull();
+  });
+
+  describe('activar o inactivar', () => {
+    const ACTIVADO = 'El escenario Canchas El Porvenir quedó en estado Activo.';
+    const INACTIVADO = 'El escenario Gol Center Marinilla quedó en estado Inactivo.';
+
+    function exito() {
+      return pagina.querySelector('.exito')?.textContent?.trim() ?? null;
+    }
+
+    /** El botón de la fila n (desde 0). */
+    function boton(fila: number) {
+      return pagina.querySelectorAll<HTMLButtonElement>('tr.mat-mdc-row button')[fila];
+    }
+
+    async function pulsar(fila: number) {
+      boton(fila).click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    }
+
+    function pedidoCambio(id: string) {
+      return backend.expectOne(`${URL_ESCENARIOS}/${id}/estado`);
+    }
+
+    async function responderCambio(
+      peticion: ReturnType<typeof pedidoCambio>,
+      cuerpo: object | null,
+      estado = 200,
+    ) {
+      peticion.flush(cuerpo, { status: estado, statusText: '' });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    }
+
+    it('CA2: «Activar» en un escenario INACTIVO envía ACTIVO; la fila queda Activo con «Inactivar» y se muestra EXI-ESC-03', async () => {
+      await abrir();
+      await responder(pedidoLista(), [PORVENIR, GOL_CENTER]);
+
+      expect(boton(0).textContent?.trim()).toBe('Activar');
+      await pulsar(0);
+      const peticion = pedidoCambio('e1');
+      expect(peticion.request.method).toBe('PATCH');
+      expect(peticion.request.body).toEqual({ estado: 'ACTIVO' });
+      await responderCambio(peticion, { codigo: 'EXI-ESC-03', mensaje: ACTIVADO, id: 'e1', estado: 'ACTIVO' });
+
+      expect(exito()).toBe(ACTIVADO);
+      expect(aviso()).toBeNull();
+      // P4: con «Todos» la fila se queda, con el estado que respondió el backend, sin volver a pedir la lista
+      expect((await filas())?.[0]).toEqual([
+        'Canchas El Porvenir',
+        'Rionegro',
+        'Carolina Ospina',
+        mensajes.estado('ACTIVO'),
+        'Inactivar',
+      ]);
+      backend.expectNone(URL_ESCENARIOS);
+    });
+
+    it('CA3: «Inactivar» en un escenario ACTIVO envía INACTIVO; la fila queda Inactivo con «Activar» y se muestra EXI-ESC-03', async () => {
+      await abrir();
+      await responder(pedidoLista(), [PORVENIR, GOL_CENTER]);
+
+      expect(boton(1).textContent?.trim()).toBe('Inactivar');
+      await pulsar(1);
+      const peticion = pedidoCambio('e2');
+      expect(peticion.request.body).toEqual({ estado: 'INACTIVO' });
+      await responderCambio(peticion, { codigo: 'EXI-ESC-03', mensaje: INACTIVADO, id: 'e2', estado: 'INACTIVO' });
+
+      expect(exito()).toBe(INACTIVADO);
+      expect((await filas())?.[1]).toEqual([
+        'Gol Center Marinilla',
+        'Marinilla',
+        'Hernán Giraldo',
+        mensajes.estado('INACTIVO'),
+        'Activar',
+      ]);
+    });
+
+    it('CA1: la fila sale de la tabla si ya no coincide con el filtro', async () => {
+      await abrir();
+      await responder(pedidoLista(), [PORVENIR, GOL_CENTER]);
+      await (await filtro('Inactivos')).select();
+      await responder(pedidoLista('INACTIVO'), [PORVENIR]);
+
+      await pulsar(0);
+      await responderCambio(pedidoCambio('e1'), {
+        codigo: 'EXI-ESC-03',
+        mensaje: ACTIVADO,
+        id: 'e1',
+        estado: 'ACTIVO',
+      });
+
+      // Con «Inactivos» la tabla no puede mostrar un escenario ACTIVO; el aviso dice cuál cambió
+      expect(exito()).toBe(ACTIVADO);
+      expect(await filas()).toEqual([]);
+      backend.expectNone(URL_ESCENARIOS);
+    });
+
+    it.each([
+      ['CA4', 'ERR-ESC-06', 404, 'El escenario no existe o no está disponible.'],
+      ['CA5', 'ERR-ESC-08', 403, 'Solo el administrador del sistema puede activar o inactivar escenarios.'],
+      ['CA6', 'ERR-ESC-09', 422, 'El escenario ya se encuentra en estado Activo.'],
+      [
+        'CA7',
+        'ERR-ESC-14',
+        422,
+        'No se puede inactivar el escenario porque tiene reservas confirmadas futuras en sus canchas.',
+      ],
+    ])('%s: con %s (%i) muestra el mensaje tal como llega y la fila no cambia', async (_ca, codigo, estado, mensaje) => {
+      await abrir();
+      await responder(pedidoLista(), [PORVENIR, GOL_CENTER]);
+      const antes = await filas();
+
+      await pulsar(1);
+      await responderCambio(pedidoCambio('e2'), { errores: [{ codigo, mensaje }] }, estado);
+
+      expect(aviso()).toBe(mensaje);
+      expect(exito()).toBeNull();
+      expect(await filas()).toEqual(antes);
+      expect(boton(1).disabled).toBe(false);
+    });
+
+    it('AG-10: si el cambio no recibe respuesta (status 0), muestra ERR-GEN-07 y la fila no cambia', async () => {
+      await abrir();
+      await responder(pedidoLista(), [PORVENIR]);
+
+      await pulsar(0);
+      pedidoCambio('e1').error(new ProgressEvent('error'), { status: 0, statusText: '' });
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(aviso()).toBe(mensajes.texto('ERR-GEN-07'));
+      expect(boton(0).textContent?.trim()).toBe('Activar');
+    });
+
+    it('deshabilita el botón de la fila mientras espera; los de las demás filas siguen activos', async () => {
+      await abrir();
+      await responder(pedidoLista(), [PORVENIR, GOL_CENTER]);
+
+      await pulsar(0);
+      expect(boton(0).disabled).toBe(true);
+      expect(boton(1).disabled).toBe(false);
+
+      await responderCambio(pedidoCambio('e1'), {
+        codigo: 'EXI-ESC-03',
+        mensaje: ACTIVADO,
+        id: 'e1',
+        estado: 'ACTIVO',
+      });
+      expect(boton(0).disabled).toBe(false);
+    });
+
+    it('cada acción borra el aviso anterior: un cambio borra el error y un filtro borra el éxito', async () => {
+      await abrir();
+      await responder(pedidoLista(), [PORVENIR, GOL_CENTER]);
+
+      await pulsar(1);
+      await responderCambio(
+        pedidoCambio('e2'),
+        { errores: [{ codigo: 'ERR-ESC-14', mensaje: 'Tiene reservas futuras.' }] },
+        422,
+      );
+      expect(aviso()).not.toBeNull();
+
+      await pulsar(0);
+      expect(aviso()).toBeNull();
+      await responderCambio(pedidoCambio('e1'), {
+        codigo: 'EXI-ESC-03',
+        mensaje: ACTIVADO,
+        id: 'e1',
+        estado: 'ACTIVO',
+      });
+      expect(exito()).toBe(ACTIVADO);
+
+      await (await filtro('Activos')).select();
+      expect(exito()).toBeNull();
+      await responder(pedidoLista('ACTIVO'), [GOL_CENTER]);
+    });
   });
 });

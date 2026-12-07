@@ -15,7 +15,12 @@
     <mat-chip-option value="ACTIVO">Activos</mat-chip-option>
   </mat-chip-listbox>
 
-  <!-- CA5, AG-10: el mensaje tal como llega, o ERR-GEN-07 -->
+  <!-- CA2, CA3: EXI-ESC-03 tal como llega -->
+  @if (exito(); as texto) {
+    <p class="exito" role="alert">{{ texto }}</p>
+  }
+
+  <!-- CA4 a CA7, AG-10: el mensaje tal como llega, o ERR-GEN-07 -->
   @if (aviso(); as texto) {
     <p class="aviso" role="alert">{{ texto }}</p>
   }
@@ -46,6 +51,32 @@
             <span class="etiqueta" [class.etiqueta--activo]="escenario.estado === 'ACTIVO'">
               {{ mensajes.estado(escenario.estado) }}
             </span>
+          </td>
+        </ng-container>
+
+        <!-- El botón según el estado que respondió el backend; deshabilitado mientras espera -->
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef><span class="oculto">Acción</span></th>
+          <td mat-cell *matCellDef="let escenario" class="acciones">
+            @if (escenario.estado === 'ACTIVO') {
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="enEspera().has(escenario.id)"
+                (click)="cambiarEstado(escenario)"
+              >
+                Inactivar
+              </button>
+            } @else {
+              <button
+                matButton="filled"
+                type="button"
+                [disabled]="enEspera().has(escenario.id)"
+                (click)="cambiarEstado(escenario)"
+              >
+                Activar
+              </button>
+            }
           </td>
         </ng-container>
 
