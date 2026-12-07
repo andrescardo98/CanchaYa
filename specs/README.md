@@ -84,6 +84,7 @@ Ninguna por ahora.
 | HU2 | [HU2-iniciar-sesion](HU2-iniciar-sesion/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU3 | [HU3-actualizar-perfil](HU3-actualizar-perfil/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU5 | [HU5-registrar-escenario](HU5-registrar-escenario/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
+| HU6 | [HU6-registrar-cancha](HU6-registrar-cancha/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla) |
 | HU8 | [HU8-modificar-escenario](HU8-modificar-escenario/spec.md) | Implementada |
 | HU9 | [HU9-modificar-cancha](HU9-modificar-cancha/spec.md) | Implementada |
 | HU10 | [HU10-cambiar-estado-cancha](HU10-cambiar-estado-cancha/spec.md) | Implementada |

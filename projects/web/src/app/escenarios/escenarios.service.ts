@@ -22,6 +22,16 @@ interface RespuestaRegistroEscenario {
   id: string;
 }
 
+/** El enum EstadoEscenario de escenarios.domain en el backend. */
+export type EstadoEscenario = 'ACTIVO' | 'INACTIVO';
+
+/** Lo que usa el encabezado de las pantallas del escenario: su nombre y su estado (P2 de HU6). */
+export interface EncabezadoEscenario {
+  id: string;
+  nombre: string;
+  estado: EstadoEscenario;
+}
+
 /**
  * Escenarios del administrador de cancha contra EscenarioController. No valida nada, tampoco las
  * fotos (P4 de HU5): las reglas las decide el backend (RT-01) y sus errores llegan tal como los responde.
@@ -55,6 +65,17 @@ export class EscenariosService {
     return this.http
       .post<RespuestaRegistroEscenario>(this.url, cuerpo)
       .pipe(map((respuesta) => respuesta.mensaje));
+  }
+
+  /**
+   * P2 de HU6: GET /api/escenarios/{id} (HU8) solo responde al propietario. De RespuestaEscenario solo
+   * se toman el nombre y el estado; si no es el propietario o el escenario no existe, el error llega
+   * tal como lo responde el backend (ERR-ESC-07 o ERR-ESC-06).
+   */
+  consultar(id: string): Observable<EncabezadoEscenario> {
+    return this.http
+      .get<EncabezadoEscenario>(`${this.url}/${encodeURIComponent(id)}`)
+      .pipe(map(({ id, nombre, estado }) => ({ id, nombre, estado })));
   }
 }
 

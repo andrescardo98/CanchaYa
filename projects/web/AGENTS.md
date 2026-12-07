@@ -69,7 +69,7 @@ Cada pantalla va en la carpeta del área cuyo módulo del backend la atiende (`i
 
 ## Pendientes
 
-- **`LOCALE_ID`** (formatos de fecha y número en español de Colombia): se configura cuando la primera pantalla muestre fechas. `index.html` ya declara `lang="es-CO"`.
+- **Zona horaria de las fechas (D27, regla 3)**: `LOCALE_ID` ya es `es-CO` en `app.config.ts` (desde HU6: números y precios como `$ 80.000`), pero eso no fija la zona horaria. Cuando la primera pantalla muestre fechas u horas, se configura `America/Bogota` para el `DatePipe` (`DATE_PIPE_DEFAULT_OPTIONS`) en `app.config.ts`.
 
 ## Despliegue en Render Static Site (todavía no se hace)
 

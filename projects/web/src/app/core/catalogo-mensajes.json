@@ -1,5 +1,5 @@
 {
-  "aviso": "Archivo generado por scripts/exportar_docs.py. No lo edites a mano: cambia el origen y vuelve a ejecutar el script. Los mensajes salen de 1. Artefactos proyecto/1.1. Artefactos estratégicos/1.1.9. Especificación funcional/1.1.9.5. Artefactos apoyo/Catálogo de mensajes - CanchaYa.xlsx; los campos, los formatos y ERR-GEN-03.sin-minimo, de projects/api/src/main/resources/catalogo-mensajes.properties.",
+  "aviso": "Archivo generado por scripts/exportar_docs.py. No lo edites a mano: cambia el origen y vuelve a ejecutar el script. Los mensajes salen de 1. Artefactos proyecto/1.1. Artefactos estratégicos/1.1.9. Especificación funcional/1.1.9.5. Artefactos apoyo/Catálogo de mensajes - CanchaYa.xlsx; los campos, los formatos, los estados y ERR-GEN-03.sin-minimo, de projects/api/src/main/resources/catalogo-mensajes.properties.",
   "mensajes": {
     "ERR-GEN-01": "El campo {campo} es obligatorio.",
     "ERR-GEN-02": "El campo {campo} no tiene un formato válido. {formatoEsperado}",
@@ -194,5 +194,11 @@
     "numeroCelular.US": "10 dígitos",
     "numeroCelular.ES": "9 dígitos que empiezan por 6 o 7",
     "numeroCelular.AR": "9 seguido de 10 dígitos"
+  },
+  "estados": {
+    "ACTIVO": "Activo",
+    "INACTIVO": "Inactivo",
+    "DISPONIBLE": "Disponible",
+    "INACTIVA": "Inactiva"
   }
 }

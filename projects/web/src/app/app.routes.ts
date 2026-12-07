@@ -21,7 +21,8 @@ export const routes: Routes = [
   },
   { path: 'canchas', component: PaginaPendiente }, // HU18: buscar canchas no exige sesión
   // HU5 (P1): mientras no haya una HU para la lista de escenarios, /mis-escenarios lleva al registro.
-  // El guard va en la ruta padre porque una ruta con redirectTo no admite canActivate
+  // El guard va en la ruta padre porque una ruta con redirectTo no admite canActivate; también
+  // protege a las demás hijas (P1 de HU6)
   {
     path: 'mis-escenarios',
     canActivate: [sesionGuard],
@@ -33,6 +34,11 @@ export const routes: Routes = [
           import('./escenarios/registro-escenario/registro-escenario').then(
             (m) => m.RegistroEscenario,
           ),
+      },
+      {
+        path: ':escenarioId/canchas', // HU6
+        loadComponent: () =>
+          import('./escenarios/canchas-escenario/canchas-escenario').then((m) => m.CanchasEscenario),
       },
     ],
   },
