@@ -151,6 +151,7 @@ Las filas Dominio, Caso de uso, REST y Punta a punta ya existen; las de Pantalla
 | CA1 | Con `soloLectura`, el mapa se centra en el punto y un clic no entrega nada; sin ella, sigue como en HU5 | `mapa-ubicacion.spec.ts` · `it('CA1 (HU19): …')` | Pantalla |
 | CA2 | Sin calificación: no hay estrella ni número, y se muestra el `mensaje` que llega (INF-RSE-01) | `perfil-escenario.spec.ts` · `it('CA2: sin reseñas muestra INF-RSE-01 y ninguna calificación')` | Pantalla |
 | CA3 | Con `fotos: []`, se muestra la imagen por defecto y no hay miniaturas | `perfil-escenario.spec.ts` · `it('CA3: sin fotos muestra la imagen por defecto')` | Pantalla |
+| CA4 | `consultarPerfil` deja pasar el 404 de ERR-ESC-06 para que la pantalla lo muestre | `escenarios.service.spec.ts` · `it('CA4: …')` | Pantalla |
 | CA4 | 404 ERR-ESC-06: solo el mensaje tal como llega, sin la ficha | `perfil-escenario.spec.ts` · `it('CA4: si el escenario no existe o está inactivo muestra ERR-ESC-06 sin la ficha')` | Pantalla |
 | CA4 | Sin `RespuestaError`: ERR-GEN-07 del catálogo (AG-10) | `perfil-escenario.spec.ts` · `it('AG-10: …')` | Pantalla |
 | CA5 | «Ver disponibilidad» lleva a `/canchas/{canchaId}/disponibilidad` de esa cancha | `perfil-escenario.spec.ts` · `it('CA5: Ver disponibilidad lleva a la disponibilidad de esa cancha')` | Pantalla |
