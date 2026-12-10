@@ -1,6 +1,6 @@
 # HU19 · Consultar el perfil de un escenario
 
-**Estado:** Implementada (backend, 17-nov-2026) · Aprobada (pantalla, 9-dic-2026) · **HU:** [HU19](../../docs/historias/HU19.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** backend y pantalla
+**Estado:** Implementada (backend, 17-nov-2026) · Implementada (pantalla, 9-dic-2026) · **HU:** [HU19](../../docs/historias/HU19.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** backend y pantalla
 
 ## Fuentes
 
