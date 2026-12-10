@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http/testing';
 import localeEsCo from '@angular/common/locales/es-CO';
 import { LOCALE_ID } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
@@ -21,6 +22,7 @@ import { routes } from '../../app.routes';
 import { MensajesService } from '../../core/mensajes.service';
 import { RespuestaError } from '../../core/modelos';
 import { CanchaEncontrada, RespuestaBusquedaCanchas } from '../busqueda-canchas.service';
+import { MapaBusqueda } from '../mapa-busqueda/mapa-busqueda';
 import { Punto } from '../mapa-ubicacion/mapa-ubicacion';
 import { UbicacionJugadorService } from '../ubicacion-jugador.service';
 
@@ -83,11 +85,14 @@ describe('BusquedaCanchas', () => {
   let pagina: HTMLElement;
   let ubicacion: () => Observable<Punto | null>;
   let material: HarnessLoader;
+  /** El ancho de la pantalla que responde el doble de BreakpointObserver: celular por defecto. */
+  let computador: boolean;
 
   beforeEach(() => {
     // Números y precios como en app.config.ts: «1,2» y «$ 80.000»
     registerLocaleData(localeEsCo);
     ubicacion = () => of(JUGADOR);
+    computador = false;
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
@@ -95,6 +100,13 @@ describe('BusquedaCanchas', () => {
         provideHttpClientTesting(),
         { provide: LOCALE_ID, useValue: 'es-CO' },
         { provide: UbicacionJugadorService, useValue: { ubicacion: () => ubicacion() } },
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: () => of({ matches: computador, breakpoints: {} }),
+            isMatched: () => computador,
+          },
+        },
       ],
     });
     backend = TestBed.inject(HttpTestingController);
@@ -469,6 +481,41 @@ describe('BusquedaCanchas', () => {
 
       expect(texto(pagina.querySelector('.filtros .aviso'))).toBe(mensajes.texto('ERR-GEN-07'));
       expect(tarjetas()).toHaveLength(2);
+    });
+  });
+
+  describe('mapa', () => {
+    it('CA1: en el computador el mapa recibe el punto del jugador, el radio aplicado y los resultados', async () => {
+      computador = true;
+      await abrirConResultados();
+
+      const mapa = harness.fixture.debugElement.query(
+        (n) => n.componentInstance instanceof MapaBusqueda,
+      )?.componentInstance as MapaBusqueda;
+      expect(mapa.jugador()).toEqual(JUGADOR);
+      expect(mapa.radioKm()).toBe(5);
+      expect(mapa.resultados()).toEqual([CANCHA_1, CANCHA_A]);
+    });
+
+    it('AG-21: en el celular no se muestra el mapa, como en el prototipo', async () => {
+      await abrirConResultados();
+
+      expect(pagina.querySelector('app-mapa-busqueda')).toBeNull();
+    });
+
+    it('CA2: «Por ciudad» no le pasa al mapa el punto del jugador', async () => {
+      computador = true;
+      await abrirConResultados();
+      await (
+        await material.getHarness(MatButtonToggleHarness.with({ text: /Por ciudad/ }))
+      ).check();
+      await responder(await pulsarBuscar(), respuesta({ radioKm: null }));
+
+      const mapa = harness.fixture.debugElement.query(
+        (n) => n.componentInstance instanceof MapaBusqueda,
+      )?.componentInstance as MapaBusqueda;
+      expect(mapa.jugador()).toBeNull();
+      expect(mapa.radioKm()).toBeNull();
     });
   });
 });

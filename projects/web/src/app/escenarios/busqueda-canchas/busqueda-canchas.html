@@ -182,5 +182,15 @@
         </ul>
       }
     </div>
+
+    <!-- P9: el punto del jugador, el círculo del radio y un marcador por escenario, solo en el computador -->
+    @if (esComputador()) {
+      <app-mapa-busqueda
+        class="mapa"
+        [jugador]="puntoBuscado()"
+        [radioKm]="respuesta()?.radioKm ?? null"
+        [resultados]="respuesta()?.resultados ?? []"
+      />
+    }
   </div>
 </section>

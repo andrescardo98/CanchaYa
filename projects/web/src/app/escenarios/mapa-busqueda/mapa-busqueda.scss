@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.lienzo {
+  height: 32rem;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+// Leaflet dibuja los círculos en SVG; ::ng-deep porque esos elementos no los crea Angular
+:host ::ng-deep {
+  .escenario {
+    stroke: var(--mat-sys-on-primary);
+    fill: var(--mat-sys-primary);
+  }
+
+  .jugador {
+    stroke: var(--mat-sys-on-primary);
+    fill: var(--mat-sys-secondary);
+  }
+
+  .radio {
+    stroke: var(--mat-sys-primary);
+    fill: var(--mat-sys-primary);
+    fill-opacity: 0.08;
+  }
+
+  // La etiqueta verde con el nombre del escenario, como en el prototipo
+  .nombre-escenario {
+    padding: 2px 10px;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+    font: var(--mat-sys-label-medium);
+    font-weight: 600;
+    box-shadow: none;
+
+    &::before {
+      border-top-color: var(--mat-sys-primary);
+    }
+  }
+}

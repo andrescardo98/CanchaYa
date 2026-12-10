@@ -106,12 +106,40 @@ h1 {
     display: none;
   }
 
+  // El mapa encima de los resultados; desde 1200px, a la derecha, como en el prototipo
   .contenido {
     grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-areas:
+      'filtros mapa'
+      'filtros resultados';
+  }
+
+  .filtros {
+    grid-area: filtros;
+  }
+
+  .resultados {
+    grid-area: resultados;
+  }
+
+  .mapa {
+    grid-area: mapa;
   }
 
   .filtros {
     display: flex;
+  }
+}
+
+@media (min-width: 1200px) {
+  .contenido {
+    grid-template-columns: 280px minmax(0, 1fr) 340px;
+    grid-template-areas: 'filtros resultados mapa';
+  }
+
+  .mapa {
+    position: sticky;
+    top: 16px;
   }
 }
 

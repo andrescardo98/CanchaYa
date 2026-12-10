@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { CurrencyPipe, DecimalPipe, formatDate } from '@angular/common';
 import { Component, LOCALE_ID, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -9,7 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { RouterLink } from '@angular/router';
-import { Observable, Subject, catchError, finalize, of, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, finalize, map, of, switchMap } from 'rxjs';
 import { mensajeDeError } from '../../core/errores-formulario';
 import { MensajesService } from '../../core/mensajes.service';
 import { Opcion, UbicacionService } from '../../ubicacion/ubicacion.service';
@@ -19,6 +20,7 @@ import {
   RespuestaBusquedaCanchas,
 } from '../busqueda-canchas.service';
 import { CanchasService, TipoCancha } from '../canchas.service';
+import { MapaBusqueda } from '../mapa-busqueda/mapa-busqueda';
 import { Punto } from '../mapa-ubicacion/mapa-ubicacion';
 import { UbicacionJugadorService } from '../ubicacion-jugador.service';
 
@@ -38,6 +40,9 @@ type Limites = Pick<
 const HORAS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
+
+/** Desde este ancho se ve el mapa, como en el prototipo de computador (AG-21); el mismo de los estilos. */
+const ANCHO_COMPUTADOR = '(min-width: 960px)';
 
 /**
  * Los días de `desde` a `hasta` (aaaa-mm-dd), con los dos bordes (P-P6). Son días del calendario,
@@ -69,6 +74,7 @@ function diasEntre(desde: string, hasta: string): string[] {
     MatIconModule,
     MatSelectModule,
     MatSliderModule,
+    MapaBusqueda,
     ReactiveFormsModule,
     RouterLink,
   ],
@@ -113,6 +119,16 @@ export class BusquedaCanchas {
   /** En el celular los filtros van ocultos detrás de «Mostrar filtros». */
   protected readonly filtrosAbiertos = signal(false);
 
+  /** P9: el mapa solo en el computador; en el celular no se crea, como en el prototipo. */
+  protected readonly esComputador = toSignal(
+    inject(BreakpointObserver)
+      .observe(ANCHO_COMPUTADOR)
+      .pipe(map((estado) => estado.matches)),
+    { initialValue: false },
+  );
+  /** El punto con que se hizo la búsqueda que se muestra: null si fue «Por ciudad» (CA2). */
+  protected readonly puntoBuscado = signal<Punto | null>(null);
+
   protected readonly radioElegido = toSignal(this.formulario.controls.radioKm.valueChanges, {
     initialValue: null,
   });
@@ -132,6 +148,8 @@ export class BusquedaCanchas {
   private readonly pedidos = new Subject<FiltrosBusqueda>();
   /** Hasta la primera respuesta (o su error) los filtros quedan deshabilitados. */
   private listo = false;
+  /** El punto de la última búsqueda pedida, que el mapa muestra cuando llega su respuesta. */
+  private puntoPedido: Punto | null = null;
 
   constructor() {
     this.formulario.disable();
@@ -186,6 +204,7 @@ export class BusquedaCanchas {
     const filtros = this.formulario.getRawValue();
     const punto = filtros.modo === 'CERCA' ? this.punto() : null;
     this.filtrosAbiertos.set(false);
+    this.puntoPedido = punto;
     this.pedidos.next({
       latitud: punto?.latitud,
       longitud: punto?.longitud,
@@ -224,6 +243,7 @@ export class BusquedaCanchas {
 
   private mostrar(respuesta: RespuestaBusquedaCanchas | null): void {
     this.respuesta.set(respuesta);
+    this.puntoBuscado.set(respuesta ? this.puntoPedido : null);
     if (respuesta) {
       const { radioMinimoKm, radioMaximoKm, fechaMinima, fechaMaxima } = respuesta;
       this.limites.set({ radioMinimoKm, radioMaximoKm, fechaMinima, fechaMaxima });
