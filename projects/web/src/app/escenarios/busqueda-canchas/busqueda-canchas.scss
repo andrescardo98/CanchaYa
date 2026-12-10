@@ -34,6 +34,87 @@ h1 {
   color: var(--mat-sys-on-secondary-container);
 }
 
+// --- Filtros: en el celular ocultos detrás de «Mostrar filtros»; en el computador, a la izquierda ---
+.mostrar-filtros {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.contenido {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.filtros {
+  display: none;
+  flex-direction: column;
+  padding: 20px 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container-lowest);
+
+  &--abiertos {
+    display: flex;
+  }
+
+  mat-form-field {
+    width: 100%;
+  }
+
+  button[type='submit'] {
+    margin-top: 8px;
+  }
+}
+
+.rotulo {
+  margin-bottom: 8px;
+  font: var(--mat-sys-body-medium);
+  font-weight: 500;
+}
+
+.modo {
+  margin-bottom: 20px;
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  mat-slider {
+    flex: 1;
+  }
+}
+
+.radio__valor {
+  min-width: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.ayuda {
+  margin: 4px 0 20px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+@media (min-width: 960px) {
+  .mostrar-filtros {
+    display: none;
+  }
+
+  .contenido {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .filtros {
+    display: flex;
+  }
+}
+
 .conteo {
   margin: 0 0 12px;
   color: var(--mat-sys-on-surface-variant);

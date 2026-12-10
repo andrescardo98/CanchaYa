@@ -7,7 +7,12 @@ import {
 } from '@angular/common/http/testing';
 import localeEsCo from '@angular/common/locales/es-CO';
 import { LOCALE_ID } from '@angular/core';
+import { HarnessLoader } from '@angular/cdk/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { MatButtonToggleHarness } from '@angular/material/button-toggle/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatSliderHarness } from '@angular/material/slider/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of } from 'rxjs';
@@ -20,6 +25,16 @@ import { Punto } from '../mapa-ubicacion/mapa-ubicacion';
 import { UbicacionJugadorService } from '../ubicacion-jugador.service';
 
 const URL_BUSQUEDA = `${environment.apiUrl}/canchas/busqueda`;
+const URL_DEPARTAMENTOS = `${environment.apiUrl}/departamentos`;
+const URL_TIPOS = `${environment.apiUrl}/tipos-cancha`;
+const DEPARTAMENTOS = [
+  { id: 'd1', nombre: 'Antioquia' },
+  { id: 'd2', nombre: 'Caldas' },
+];
+const TIPOS = [
+  { id: 't5', codigo: 'F5', nombre: 'Fútbol 5', capacidadJugadores: 10 },
+  { id: 't7', codigo: 'F7', nombre: 'Fútbol 7', capacidadJugadores: 14 },
+];
 const JUGADOR: Punto = { latitud: 6.15, longitud: -75.37 };
 
 const CANCHA_1: CanchaEncontrada = {
@@ -67,6 +82,7 @@ describe('BusquedaCanchas', () => {
   let mensajes: MensajesService;
   let pagina: HTMLElement;
   let ubicacion: () => Observable<Punto | null>;
+  let material: HarnessLoader;
 
   beforeEach(() => {
     // Números y precios como en app.config.ts: «1,2» y «$ 80.000»
@@ -87,13 +103,48 @@ describe('BusquedaCanchas', () => {
 
   afterEach(() => backend.verify());
 
-  /** Abre /canchas sin sesión (CA9); la búsqueda automática queda esperando respuesta. */
+  /**
+   * Abre /canchas sin sesión (CA9) y responde los departamentos y los tipos de cancha de los
+   * filtros; la búsqueda automática queda esperando respuesta.
+   */
   async function abrir(): Promise<TestRequest> {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/canchas');
     harness.detectChanges();
     pagina = harness.routeNativeElement!;
+    material = TestbedHarnessEnvironment.loader(harness.fixture);
+    backend.expectOne(URL_DEPARTAMENTOS).flush(DEPARTAMENTOS);
+    backend.expectOne(URL_TIPOS).flush(TIPOS);
+    return pedidoBusqueda();
+  }
+
+  function pedidoBusqueda(): TestRequest {
     return backend.expectOne((r) => r.method === 'GET' && r.url === URL_BUSQUEDA);
+  }
+
+  /** Abre la pantalla y responde la primera búsqueda, para tener los límites del radio y de la fecha. */
+  async function abrirConResultados(cambios: Partial<RespuestaBusquedaCanchas> = {}) {
+    await responder(await abrir(), respuesta(cambios));
+  }
+
+  function lista(control: string) {
+    return material.getHarness(
+      MatSelectHarness.with({ selector: `[formcontrolname="${control}"]` }),
+    );
+  }
+
+  async function elegir(control: string, opcion: string | RegExp) {
+    const select = await lista(control);
+    await select.open();
+    await select.clickOptions({ text: opcion });
+    await harness.fixture.whenStable();
+  }
+
+  /** Pulsa «Buscar» y devuelve la petición que salió. */
+  async function pulsarBuscar(): Promise<TestRequest> {
+    pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await harness.fixture.whenStable();
+    return pedidoBusqueda();
   }
 
   async function responder(
@@ -201,5 +252,223 @@ describe('BusquedaCanchas', () => {
 
     expect(texto(pagina.querySelector('.aviso'))).toBe(mensajes.texto('ERR-GEN-07'));
     expect(pagina.querySelector('.conteo')).toBeNull();
+  });
+
+  describe('filtros', () => {
+    it('CA1: el radio elegido se envía y sus límites salen de la respuesta', async () => {
+      await abrirConResultados({ radioMinimoKm: 2, radioMaximoKm: 20, radioKm: 6 });
+
+      const slider = await material.getHarness(MatSliderHarness);
+      expect(await slider.isDisabled()).toBe(false);
+      expect(await slider.getMinValue()).toBe(2);
+      expect(await slider.getMaxValue()).toBe(20);
+      const pulgar = await slider.getEndThumb();
+      expect(await pulgar.getValue()).toBe(6);
+      expect(texto(pagina.querySelector('.radio__ayuda'))).toBe('Entre 2 y 20 km.');
+
+      await pulgar.setValue(10);
+      harness.detectChanges();
+      expect(texto(pagina.querySelector('.radio__valor'))).toBe('10 km');
+      const peticion = await pulsarBuscar();
+
+      expect(peticion.request.params.get('radioKm')).toBe('10');
+      expect(peticion.request.params.get('latitud')).toBe('6.15');
+      expect(peticion.request.params.get('longitud')).toBe('-75.37');
+      await responder(peticion, respuesta({ radioKm: 10 }));
+    });
+
+    it('P-P1: elegir un filtro no busca; solo «Buscar»', async () => {
+      await abrirConResultados();
+
+      await elegir('tipoCanchaId', 'Fútbol 7');
+      backend.expectNone(URL_BUSQUEDA);
+
+      await responder(await pulsarBuscar(), respuesta());
+    });
+
+    it('CA2: sin permiso de ubicación queda «Por ciudad», con el radio deshabilitado', async () => {
+      ubicacion = () => of(null);
+      await abrirConResultados({ radioKm: null });
+
+      const porCiudad = await material.getHarness(
+        MatButtonToggleHarness.with({ text: /Por ciudad/ }),
+      );
+      expect(await porCiudad.isChecked()).toBe(true);
+      expect(await (await material.getHarness(MatSliderHarness)).isDisabled()).toBe(true);
+    });
+
+    it('CA2: «Por ciudad» no envía la ubicación ni el radio, y «Cerca de mí» vuelve a pedirla', async () => {
+      await abrirConResultados();
+
+      await (
+        await material.getHarness(MatButtonToggleHarness.with({ text: /Por ciudad/ }))
+      ).check();
+      let peticion = await pulsarBuscar();
+      expect(peticion.request.params.keys()).toEqual([]);
+      await responder(peticion, respuesta({ radioKm: null }));
+
+      // Esta vez el jugador niega el permiso: vuelve a «Por ciudad»
+      ubicacion = () => of(null);
+      const cerca = await material.getHarness(MatButtonToggleHarness.with({ text: /Cerca de mí/ }));
+      await cerca.check();
+      harness.detectChanges();
+      expect(await cerca.isChecked()).toBe(false);
+      peticion = await pulsarBuscar();
+      expect(peticion.request.params.has('latitud')).toBe(false);
+      await responder(peticion, respuesta({ radioKm: null }));
+    });
+
+    it('CA3: filtra por departamento y ciudad', async () => {
+      await abrirConResultados();
+      expect(await (await lista('ciudadId')).isDisabled()).toBe(true);
+
+      await elegir('departamentoId', 'Antioquia');
+      backend.expectOne(`${URL_DEPARTAMENTOS}/d1/ciudades`).flush([
+        { id: 'ci1', nombre: 'Marinilla' },
+        { id: 'ci2', nombre: 'Rionegro' },
+      ]);
+      await harness.fixture.whenStable();
+      expect(await (await lista('ciudadId')).isDisabled()).toBe(false);
+      await elegir('ciudadId', 'Rionegro');
+
+      let peticion = await pulsarBuscar();
+      expect(peticion.request.params.get('departamentoId')).toBe('d1');
+      expect(peticion.request.params.get('ciudadId')).toBe('ci2');
+      await responder(peticion, respuesta());
+
+      // Al cambiar el departamento se limpia la ciudad
+      await elegir('departamentoId', 'Caldas');
+      backend
+        .expectOne(`${URL_DEPARTAMENTOS}/d2/ciudades`)
+        .flush([{ id: 'ci3', nombre: 'Manizales' }]);
+      peticion = await pulsarBuscar();
+      expect(peticion.request.params.get('departamentoId')).toBe('d2');
+      expect(peticion.request.params.has('ciudadId')).toBe(false);
+      await responder(peticion, respuesta());
+    });
+
+    it('CA4: filtra por tipo de cancha', async () => {
+      await abrirConResultados();
+
+      await elegir('tipoCanchaId', 'Fútbol 7');
+      const peticion = await pulsarBuscar();
+
+      expect(peticion.request.params.get('tipoCanchaId')).toBe('t7');
+      await responder(peticion, respuesta());
+    });
+
+    it('CA5: envía la fecha y la hora elegidas', async () => {
+      await abrirConResultados({ fechaMinima: '2026-12-10', fechaMaxima: '2026-12-12' });
+      expect(await (await lista('hora')).isDisabled()).toBe(true);
+
+      const fecha = await lista('fecha');
+      await fecha.open();
+      // «Cualquiera» y los tres días de fechaMinima a fechaMaxima
+      expect(await fecha.getOptions()).toHaveLength(4);
+      await fecha.clickOptions({ text: /12 dic/ });
+      await harness.fixture.whenStable();
+      expect(await (await lista('hora')).isDisabled()).toBe(false);
+      await elegir('hora', '18:00');
+
+      const peticion = await pulsarBuscar();
+      expect(peticion.request.params.get('fecha')).toBe('2026-12-12');
+      expect(peticion.request.params.get('hora')).toBe('18:00');
+      await responder(peticion, respuesta());
+
+      // Al quitar la fecha se quita la hora
+      await elegir('fecha', 'Cualquiera');
+      expect(await (await lista('hora')).isDisabled()).toBe(true);
+      const sinFecha = await pulsarBuscar();
+      expect(sinFecha.request.params.has('fecha')).toBe(false);
+      expect(sinFecha.request.params.has('hora')).toBe(false);
+      await responder(sinFecha, respuesta());
+    });
+
+    // Una prueba por zona: el mismo día tiene que verse igual en Bogotá y en Tokio
+    for (const zona of ['America/Bogota', 'Asia/Tokyo']) {
+      it(`P-P6: el día del calendario no cambia con la zona horaria del dispositivo (${zona})`, async () => {
+        const proceso = (
+          globalThis as unknown as { process: { env: Record<string, string | undefined> } }
+        ).process;
+        const zonaOriginal = proceso.env['TZ'];
+        proceso.env['TZ'] = zona;
+        try {
+          // Sin esto la prueba no probaría nada: la zona del proceso tiene que haber cambiado de verdad
+          expect(new Date(Date.UTC(2026, 11, 10)).getDate()).toBe(zona === 'Asia/Tokyo' ? 10 : 9);
+
+          await abrirConResultados({ fechaMinima: '2026-12-10', fechaMaxima: '2026-12-10' });
+          const fecha = await lista('fecha');
+          await fecha.open();
+          const [, primera] = await fecha.getOptions();
+          // El 10 de diciembre de 2026 es jueves
+          expect(await primera.getText()).toMatch(/^jue\.? 10 dic\.?$/);
+          await primera.click();
+          await harness.fixture.whenStable();
+
+          const peticion = await pulsarBuscar();
+          expect(peticion.request.params.get('fecha')).toBe('2026-12-10');
+          await responder(peticion, respuesta());
+        } finally {
+          proceso.env['TZ'] = zonaOriginal;
+        }
+      });
+    }
+
+    it('CA6: muestra ERR-HOR-10 del backend y quita los resultados', async () => {
+      await abrirConResultados();
+      await elegir('fecha', /9 dic/);
+
+      const error: RespuestaError = {
+        errores: [{ codigo: 'ERR-HOR-10', mensaje: 'Mensaje ERR-HOR-10 del backend' }],
+      };
+      await responder(await pulsarBuscar(), error, 422);
+
+      expect(texto(pagina.querySelector('.aviso'))).toBe('Mensaje ERR-HOR-10 del backend');
+      expect(tarjetas()).toHaveLength(0);
+      expect(pagina.querySelector('.conteo')).toBeNull();
+      // AG-04: los filtros elegidos se conservan
+      expect(await (await lista('fecha')).getValueText()).toMatch(/9 dic/);
+    });
+
+    it('CA11: muestra ERR-GEN-04 del backend', async () => {
+      await abrirConResultados();
+
+      const error: RespuestaError = {
+        errores: [{ codigo: 'ERR-GEN-04', mensaje: 'Mensaje ERR-GEN-04 del backend' }],
+      };
+      await responder(await pulsarBuscar(), error, 400);
+
+      expect(texto(pagina.querySelector('.aviso'))).toBe('Mensaje ERR-GEN-04 del backend');
+      expect(tarjetas()).toHaveLength(0);
+    });
+
+    it('AG-21: en el celular «Mostrar filtros» abre el panel y «Buscar» lo cierra', async () => {
+      await abrirConResultados();
+      const boton = pagina.querySelector<HTMLButtonElement>('.mostrar-filtros')!;
+      const panel = pagina.querySelector('.filtros')!;
+      expect(texto(boton)).toContain('Mostrar filtros');
+      expect(panel.classList).not.toContain('filtros--abiertos');
+
+      boton.click();
+      harness.detectChanges();
+      expect(texto(boton)).toContain('Ocultar filtros');
+      expect(boton.getAttribute('aria-expanded')).toBe('true');
+      expect(panel.classList).toContain('filtros--abiertos');
+
+      await responder(await pulsarBuscar(), respuesta());
+      expect(panel.classList).not.toContain('filtros--abiertos');
+    });
+
+    it('si no se pueden cargar los tipos de cancha, avisa y la búsqueda funciona igual', async () => {
+      harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/canchas');
+      pagina = harness.routeNativeElement!;
+      backend.expectOne(URL_DEPARTAMENTOS).flush(DEPARTAMENTOS);
+      backend.expectOne(URL_TIPOS).flush(null, { status: 500, statusText: 'Error' });
+      await responder(pedidoBusqueda(), respuesta());
+
+      expect(texto(pagina.querySelector('.filtros .aviso'))).toBe(mensajes.texto('ERR-GEN-07'));
+      expect(tarjetas()).toHaveLength(2);
+    });
   });
 });

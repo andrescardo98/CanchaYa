@@ -174,7 +174,7 @@ El backend no cambia: el contrato es el del código real, [BusquedaCanchasContro
   2. El modo «Cerca de mí» queda elegido y se pide la ubicación al navegador (restricción de diseño de la HU).
      - Si la da: se busca con `latitud` y `longitud` y **sin** `radioKm`, para que el backend use su radio por defecto (CA10, PAR-ESC-04). El deslizador toma el `radioKm` que responde.
      - Si la niega, el navegador no la tiene o no responde: el modo pasa a «Por ciudad», el deslizador se deshabilita y se busca sin ubicación (CA2). El backend responde INF-ESC-03 si hay resultados (P6).
-  3. La primera respuesta trae `radioMinimoKm`, `radioMaximoKm`, `fechaMinima` y `fechaMaxima`, que fijan los límites del deslizador y las fechas de la lista: la pantalla no escribe 1, 30, 5 ni 30 días (regla 7). Mientras no llegue, los filtros y el botón «Buscar» quedan deshabilitados.
+  3. La primera respuesta trae `radioMinimoKm`, `radioMaximoKm`, `fechaMinima` y `fechaMaxima`, que fijan los límites del deslizador y las fechas de la lista: la pantalla no escribe 1, 30, 5 ni 30 días (regla 7). Mientras no llegue la primera respuesta (o su error), los filtros quedan deshabilitados, y «Buscar» también mientras se espera la ubicación o una respuesta. El deslizador y las fechas solo aparecen con los límites: si la primera búsqueda falla, se puede buscar con los demás filtros. El deslizador se dibuja cuando llegan los límites, porque antes recortaría el radio a un máximo provisional.
 - **Filtros** (todos opcionales, se combinan). Elegir un filtro no busca: la búsqueda sale al pulsar «Buscar» (P-P1), además de la automática al abrir:
 
   | Filtro | Control | Opciones y reglas que solo guían (AC-03.1) |
@@ -246,7 +246,7 @@ Pruebas de la pantalla (Vitest): **Svc** = `busqueda-canchas.service.spec.ts`; *
 | CA3 | Al elegir departamento pide sus ciudades y la ciudad se habilita; envía `departamentoId` y `ciudadId`; al cambiar el departamento se limpia la ciudad | `it('CA3: filtra por departamento y ciudad')` | Pant |
 | CA4 | Envía `tipoCanchaId` del tipo elegido | `it('CA4: filtra por tipo de cancha')` | Pant |
 | CA5 | La hora está deshabilitada sin fecha; con las dos envía `fecha` y `hora` (la fecha, el mismo texto que llegó); las fechas de la lista van de `fechaMinima` a `fechaMaxima` | `it('CA5: envía la fecha y la hora elegidas')` | Pant |
-| CA5, CA6 (P-P6) | `2026-12-10` se muestra como «mié 10 dic» con cualquier zona del dispositivo: la prueba corre con `TZ=America/Bogota` y con `TZ=Asia/Tokyo` | `it('P-P6: el día del calendario no cambia con la zona horaria del dispositivo')` | Pant |
+| CA5, CA6 (P-P6) | `2026-12-10` se muestra como «jue 10 dic» y se envía igual con cualquier zona del dispositivo: una prueba con `TZ=America/Bogota` y otra con `TZ=Asia/Tokyo` (sin la zona `'UTC'` fija, en Bogotá sale «mié 9 dic») | `it('P-P6: el día del calendario no cambia con la zona horaria del dispositivo (<zona>)')` | Pant |
 | CA6 | 422 con ERR-HOR-10: el mensaje tal como llega y sin resultados | `it('CA6: muestra ERR-HOR-10 del backend y quita los resultados')` | Pant |
 | CA7 | Lista vacía con INF-ESC-01: el mensaje tal como llega y el conteo en 0 | `it('CA7: sin resultados muestra INF-ESC-01')` | Pant |
 | CA8 | «Ver escenario» lleva a `/escenarios/{escenarioId}` sin mostrar el id | `it('CA8: Ver escenario lleva al perfil del escenario')` | Pant |
@@ -255,6 +255,10 @@ Pruebas de la pantalla (Vitest): **Svc** = `busqueda-canchas.service.spec.ts`; *
 | CA11 | 400 con ERR-GEN-04: el mensaje tal como llega | `it('CA11: muestra ERR-GEN-04 del backend')` | Pant |
 | AG-20 | Sin `calificacionPromedio` no se muestra la estrella; con ella, un decimal | `it('AG-20: la calificación solo se muestra si llega')` | Pant |
 | AG-10 | Sin `RespuestaError`: ERR-GEN-07 del catálogo | `it('AG-10: sin respuesta del backend muestra ERR-GEN-07')` | Pant |
+| P-P1 | Elegir un filtro no busca; solo «Buscar» | `it('P-P1: elegir un filtro no busca; solo «Buscar»')` | Pant |
+| CA2 | «Por ciudad» no envía la ubicación ni el radio; «Cerca de mí» vuelve a pedirla y, si se niega, queda «Por ciudad» | `it('CA2: «Por ciudad» no envía la ubicación ni el radio, y «Cerca de mí» vuelve a pedirla')`, `it('CA2: sin permiso de ubicación queda «Por ciudad», con el radio deshabilitado')` | Pant |
+| AG-21 | En el celular, «Mostrar filtros» abre el panel y «Buscar» lo cierra | `it('AG-21: en el celular «Mostrar filtros» abre el panel y «Buscar» lo cierra')` | Pant |
+| — | Si no cargan los tipos de cancha, ERR-GEN-07 en los filtros y la búsqueda funciona igual | `it('si no se pueden cargar los tipos de cancha, avisa y la búsqueda funciona igual')` | Pant |
 
 ## Decisiones tomadas (24-nov-2026)
 
