@@ -1,6 +1,6 @@
 # HU18 · Buscar canchas cercanas
 
-**Estado:** Implementada (backend, 24-nov-2026) · Aprobada (pantalla, 9-dic-2026) · **HU:** [HU18](../../docs/historias/HU18.md) · **Módulos:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`), que hace la búsqueda, y Reservas (`co.edu.uco.canchaya.reservas`), que solo dice qué canchas tienen una reserva confirmada en la franja pedida
+**Estado:** Implementada (backend, 24-nov-2026) · Implementada (pantalla, 9-dic-2026) · **HU:** [HU18](../../docs/historias/HU18.md) · **Módulos:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`), que hace la búsqueda, y Reservas (`co.edu.uco.canchaya.reservas`), que solo dice qué canchas tienen una reserva confirmada en la franja pedida
 
 ## Fuentes
 
@@ -239,7 +239,7 @@ Pruebas de la pantalla (Vitest): **Svc** = `busqueda-canchas.service.spec.ts`; *
 | CA | Qué se verifica en la pantalla | Prueba | Clase |
 |---|---|---|---|
 | CA1, CA10 | Solo envía los filtros con valor; con ubicación y sin radio no envía `radioKm` | `it('CA1 y CA10: envía la ubicación sin radio para que el backend use el de por defecto')` | Svc |
-| CA1 | Con la ubicación permitida: busca con `latitud` y `longitud`, muestra las tarjetas en el orden de la respuesta, con «a 1,2 km», el precio y el conteo «a 5 km o menos» | `it('CA1: con ubicación muestra las canchas en el orden del backend con su distancia')` | Pant |
+| CA1 | Con la ubicación permitida: busca con `latitud` y `longitud`, muestra las tarjetas en el orden de la respuesta, con «a 1,2 km», el precio y el conteo «a 5 km o menos» | `it('CA1 y CA10: con ubicación busca sin radio y muestra las canchas en el orden del backend con su distancia')` | Pant |
 | CA1 | Al mover el radio y buscar, envía `radioKm` con el valor elegido; los límites del deslizador son los de la respuesta | `it('CA1: el radio elegido se envía y sus límites salen de la respuesta')` | Pant |
 | CA1, P9 | Un marcador por escenario (aunque tenga varias canchas), el punto del jugador y el círculo del radio | `it('CA1: dibuja un marcador por escenario y el círculo del radio')` | Mapa |
 | CA1 | El nombre del escenario va como texto, sin interpretar HTML | `it('CA1: el nombre del escenario va como texto, sin interpretar HTML')` | Mapa |
@@ -254,8 +254,8 @@ Pruebas de la pantalla (Vitest): **Svc** = `busqueda-canchas.service.spec.ts`; *
 | CA6 | 422 con ERR-HOR-10: el mensaje tal como llega y sin resultados | `it('CA6: muestra ERR-HOR-10 del backend y quita los resultados')` | Pant |
 | CA7 | Lista vacía con INF-ESC-01: el mensaje tal como llega y el conteo en 0 | `it('CA7: sin resultados muestra INF-ESC-01')` | Pant |
 | CA8 | «Ver escenario» lleva a `/escenarios/{escenarioId}` sin mostrar el id | `it('CA8: Ver escenario lleva al perfil del escenario')` | Pant |
-| CA8 | `/escenarios/:escenarioId` existe y no exige sesión | `it('CA8: el perfil del escenario es público')` | Rutas |
-| CA9 | `/canchas` no lleva `sesionGuard` y carga la búsqueda | `it('CA9: la búsqueda de canchas no exige sesión')` | Rutas |
+| CA8 | `/escenarios/:escenarioId` existe y no exige sesión | `it('CA8 de HU18: el perfil del escenario es público')` | Rutas |
+| CA9 | `/canchas` no lleva `sesionGuard` y carga la búsqueda | `it('CA9 de HU18: la búsqueda de canchas no exige sesión')` | Rutas |
 | CA11 | 400 con ERR-GEN-04: el mensaje tal como llega | `it('CA11: muestra ERR-GEN-04 del backend')` | Pant |
 | AG-20 | Sin `calificacionPromedio` no se muestra la estrella; con ella, un decimal | `it('AG-20: la calificación solo se muestra si llega')` | Pant |
 | AG-10 | Sin `RespuestaError`: ERR-GEN-07 del catálogo | `it('AG-10: sin respuesta del backend muestra ERR-GEN-07')` | Pant |
