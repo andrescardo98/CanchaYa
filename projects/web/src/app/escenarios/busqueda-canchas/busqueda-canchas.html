@@ -1,0 +1,64 @@
+<section class="busqueda-canchas">
+  <h1>Buscar canchas</h1>
+  <p class="apoyo">Canchas disponibles de escenarios activos, con horario y precio publicados.</p>
+
+  <div class="resultados" aria-live="polite" [attr.aria-busy]="buscando()">
+    <!-- AG-10: el mensaje del backend tal como llega, o ERR-GEN-07 -->
+    @if (aviso(); as texto) {
+      <p class="aviso" role="alert">{{ texto }}</p>
+    }
+
+    @if (respuesta(); as respuesta) {
+      <!-- CA2 y CA7 (P6): INF-ESC-03 o INF-ESC-01 tal como llegan -->
+      @if (respuesta.mensaje; as mensaje) {
+        <p class="informacion" role="status">{{ mensaje }}</p>
+      }
+
+      <p class="conteo">
+        {{ respuesta.resultados.length }}
+        {{ respuesta.resultados.length === 1 ? 'cancha encontrada' : 'canchas encontradas' }}
+        @if (respuesta.radioKm !== null) {
+          a {{ respuesta.radioKm }} km o menos
+        }
+      </p>
+
+      <!-- CA1 y CA2: en el orden en que llegan -->
+      <ul class="lista">
+        @for (cancha of respuesta.resultados; track cancha.canchaId) {
+          <li class="resultado">
+            <div class="resultado__encabezado">
+              <h2>{{ cancha.nombreEscenario }}</h2>
+              <!-- AG-20 (P-P5): solo si el escenario tiene reseñas -->
+              @if (cancha.calificacionPromedio !== null) {
+                <span class="calificacion">
+                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">star</mat-icon>
+                  {{ cancha.calificacionPromedio | number: '1.1-1' }}
+                </span>
+              }
+            </div>
+            <p class="resultado__cancha">{{ cancha.nombreCancha }} · {{ cancha.tipoCancha }}</p>
+            <!-- CA1: la distancia solo llega con la ubicación del jugador -->
+            @if (cancha.distanciaKm !== null) {
+              <p class="resultado__distancia">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                  >location_on</mat-icon
+                >
+                a {{ cancha.distanciaKm | number: '1.1-1' }} km
+              </p>
+            }
+            <div class="resultado__pie">
+              <p class="precio">
+                {{ cancha.precioHora | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+                <span class="precio__unidad">/ hora</span>
+              </p>
+              <!-- CA8: al perfil del escenario (HU19); el id va en la dirección, no en la pantalla (AG-14) -->
+              <a mat-flat-button [routerLink]="['/escenarios', cancha.escenarioId]"
+                >Ver escenario</a
+              >
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>
