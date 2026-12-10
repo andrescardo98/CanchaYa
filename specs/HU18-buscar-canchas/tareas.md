@@ -12,3 +12,13 @@
 - [x] T8 · Punta a punta · `BusquedaCanchasPuntaAPuntaTest` sin token, con escenarios en coordenadas conocidas, una reserva CONFIRMADA, una CANCELADA y un bloqueo insertados por SQL (CA1, CA5, CA9, CA10). Hecho el 24-nov-2026: 7 pruebas en verde con el reloj real; además de lo previsto cubre CA2, CA3, CA6, CA7 y CA11 por HTTP. Sin las rutas públicas de los selectores, `CA9_filtrosSinSesion_200` falla con 401
 - [x] T9 · Documentación · Registrar en `spec.md` los pendientes de los Excel que aparezcan al implementar. Hecho el 24-nov-2026: la tabla «Criterios → pruebas» tiene los nombres reales y la clase de cada prueba (las 69 existen en el código), `FiltroBusqueda` corregido en el diseño y tres pendientes nuevos de los Excel: ERR-GEN-01 y 02 en el catálogo de mensajes, los códigos de la hoja HU18 y AG-11
 - [x] T10 · Verificación · `./mvnw verify` en verde (incluye `ArquitecturaTest` y `CatalogoMensajesTest`), estado de `spec.md` en **Implementada** y `/pull-request`. Hecho el 24-nov-2026: `./mvnw verify` con 912 pruebas en verde. Se ajustó `UbicacionControllerTest.sinTokenRespondeErrGen05`, que exigía sesión para los departamentos: P8 la quitó a propósito y ahora se llama `sinToken_esPublico`
+
+## Pantalla
+
+La sección «Pantalla» de [spec.md](spec.md) está **Aprobada** (9-dic-2026). El backend ya está implementado y no cambia. En cada tarea se escribe primero la prueba del criterio.
+
+- [ ] T11 · Pantalla · `escenarios/busqueda-canchas.service.ts` (`buscar(filtros)`, solo los filtros con valor y la respuesta tipada) y `escenarios/ubicacion-jugador.service.ts` (la ubicación del navegador), con sus pruebas (CA1, CA10)
+- [ ] T12 · Pantalla · Componente `escenarios/busqueda-canchas` con la búsqueda al abrir (con o sin ubicación), el conteo, las tarjetas, los avisos (INF-ESC-01, INF-ESC-03, ERR-GEN-07) y «Ver escenario»; rutas `/canchas` (sin `sesionGuard`) y `/escenarios/:escenarioId` con `PaginaPendiente` (CA1, CA2, CA7, CA8, CA9, CA10, AG-10, AG-20; P-P3, P-P5)
+- [ ] T13 · Pantalla · Filtros: modo de ubicación, radio con los límites de la respuesta, departamento y ciudad, tipo de cancha, fecha y hora, y cuándo se busca; errores del backend en el aviso, con la prueba de la fecha en dos zonas horarias; aclarar en `projects/web/AGENTS.md` que los días `aaaa-mm-dd` no se convierten de zona (CA1, CA3, CA4, CA5, CA6, CA11; P-P1, P-P4, P-P6)
+- [ ] T14 · Pantalla · `escenarios/mapa-busqueda` con el punto del jugador, el círculo del radio y un marcador por escenario, solo en el computador (CA1, P9)
+- [ ] T15 · Verificación · `npx ng lint`, `npx ng test --watch=false` y `npx ng build` en verde; la revisión en el navegador, en celular y computador, queda en las instrucciones del PR; estado en **Implementada** y `/pull-request`
