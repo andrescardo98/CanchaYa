@@ -3,14 +3,19 @@ package co.edu.uco.canchaya.escenarios.infrastructure.persistence;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.edu.uco.canchaya.escenarios.application.port.out.RepositorioTiposCancha;
 import co.edu.uco.canchaya.escenarios.domain.TipoCancha;
+import co.edu.uco.canchaya.transversal.domain.ReglaNegocioException;
 
 @Repository
 class RepositorioTiposCanchaJpa implements RepositorioTiposCancha {
+
+	private static final String CODIGO_UNICO = "uq_tipo_cancha_codigo";
 
 	private final TipoCanchaJpa jpa;
 
@@ -31,12 +36,31 @@ class RepositorioTiposCanchaJpa implements RepositorioTiposCancha {
 
 	@Override
 	public boolean existeCodigo(String codigo) {
-		throw new UnsupportedOperationException("HU15: pendiente hasta la tarea T3");
+		return jpa.existsByCodigo(codigo);
 	}
 
 	@Override
+	@Transactional
 	public void guardar(TipoCancha tipo) {
-		throw new UnsupportedOperationException("HU15: pendiente hasta la tarea T3");
+		try {
+			// flush para que la base rechace aquí y no al confirmar, donde ya no se podría traducir
+			jpa.saveAndFlush(TipoCanchaEntidad.desde(tipo));
+		} catch (DataIntegrityViolationException e) {
+			// CA4: otra solicitud guardó el mismo código entre la revisión del caso de uso y este insert
+			if (CODIGO_UNICO.equals(nombreRestriccion(e))) {
+				throw new ReglaNegocioException("ERR-TCA-02", tipo.getCodigo());
+			}
+			throw e;
+		}
+	}
+
+	private static String nombreRestriccion(Throwable error) {
+		for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+			if (causa instanceof ConstraintViolationException violacion) {
+				return violacion.getConstraintName();
+			}
+		}
+		return null;
 	}
 
 }
