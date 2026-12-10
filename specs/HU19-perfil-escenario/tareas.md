@@ -11,3 +11,14 @@
 - [x] T7 · Verificación · `./mvnw verify` en verde el 17-nov-2026 (489 pruebas, incluye `ArquitecturaTest`) y estado de `spec.md` en **Implementada**. El commit y el pull request se hacen con la confirmación del desarrollador
 
 No hay tarea de persistencia: se reutilizan los métodos de los repositorios que ya existen y no se cambia el modelo de datos.
+
+## Pantalla
+
+La parte de la pantalla de [spec.md](spec.md) está **Aprobada**. Rama `feat/HU19-pantalla-perfil-escenario`.
+
+- [ ] T8 · Pantalla · `EscenariosService.consultarPerfil(id)` con las interfaces `PerfilEscenario` y `CanchaPerfil`, y su prueba en `escenarios.service.spec.ts` (CA1)
+- [ ] T9 · Pantalla · `MapaUbicacion` con la entrada `soloLectura`: sin clic y centrado en el punto; HU5 no cambia (CA1, P11)
+- [ ] T10 · Pantalla · rutas `/escenarios/:escenarioId` (pública) y `/canchas/:canchaId/disponibilidad` (`PaginaPendiente`, P7), con `app.routes.spec.ts` (CA5, CA6)
+- [ ] T11 · Pantalla · `escenarios/perfil-escenario/`: encabezado con calificación o INF-RSE-01, galería con imagen por defecto (`public/escenario-por-defecto.svg`, P10), descripción, contacto, mapa y errores ERR-ESC-06 y ERR-GEN-07 (CA1, CA2, CA3, CA4)
+- [ ] T12 · Pantalla · la sección «Canchas» del perfil con tipo, precio por hora y «Ver disponibilidad» (CA1, CA5, P9)
+- [ ] T13 · Verificación · `npx ng lint`, `npx ng test --watch=false` y `npx ng build`; estado **Implementada (pantalla)** y `/pull-request`
