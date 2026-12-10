@@ -120,6 +120,7 @@ El backend ya está implementado: el contrato de arriba es el del código real (
   - `escenarios/escenarios.service.ts` (ya existe): se agrega `consultarPerfil(id)`, que llama a `GET {apiUrl}/escenarios/{id}/perfil` y devuelve la respuesta completa. Las interfaces `PerfilEscenario` y `CanchaPerfil` van en el mismo archivo, con los campos de `RespuestaPerfilEscenario` (`latitud`, `longitud`, `precioHora` y `calificacionPromedio` como `number`; `descripcion`, `correoContacto`, `calificacionPromedio`, `codigo` y `mensaje` pueden ser `null`).
   - `escenarios/mapa-ubicacion/mapa-ubicacion.ts` (ya existe, HU5): se le agrega la entrada `soloLectura` (falsa por defecto, así HU5 no cambia). Con `soloLectura`, el mapa no escucha los clics y se centra en el `punto` al dibujarlo (P11), con el acercamiento `mapas.acercamientoEscenario` (16) que se agrega a `environment.ts` y `environment.development.ts`, junto al `centro` de HU5.
   - `public/escenario-por-defecto.svg`: la imagen por defecto (P10), en `public/` como las banderas, servida con la aplicación.
+  - `src/styles.scss`: la variable del tema `--canchaya-calificacion`, con el amarillo de la estrella del prototipo, junto a las de advertencia de HU13; la pantalla no lleva colores fijos. Los íconos (estrella, ubicación, teléfono y correo) son SVG en la plantilla, como el logo de la barra: la fuente `material-symbols` no se carga en la aplicación.
 - **Comportamiento:** al abrir, toma el `escenarioId` de la ruta y pide el perfil una vez. Mientras llega no se muestra nada (como HU6). No calcula ni filtra nada (RT-01): ni el promedio, ni qué canchas se muestran, ni si el escenario está activo.
 - **Respuestas del backend:**
   - `200`: la ficha completa. Si `calificacionPromedio` es `null`, en su lugar va el `mensaje` que llega (INF-RSE-01, CA2); la pantalla no escribe el texto ni pone un cero.
@@ -146,6 +147,8 @@ Las filas Dominio, Caso de uso, REST y Punta a punta ya existen; las de Pantalla
 | CA6 | Sin token: 200 | `CA6_sinSesion_escenarioActivo_200` | Punta a punta |
 | CA1 | `consultarPerfil(id)` hace `GET /escenarios/{id}/perfil` y devuelve la respuesta tal como llega | `escenarios.service.spec.ts` · `it('CA1: …')` | Pantalla |
 | CA1 | Muestra nombre, calificación con un decimal, descripción, dirección con ciudad y departamento, teléfono, correo, la foto grande con sus miniaturas y el mapa | `perfil-escenario.spec.ts` · `it('CA1: muestra la ficha completa del escenario')` | Pantalla |
+| CA1 | Sin descripción ni correo, esas partes no se muestran | `perfil-escenario.spec.ts` · `it('CA1: sin descripción ni correo no muestra esas partes')` | Pantalla |
+| CA1 | Con una sola foto no hay miniaturas | `perfil-escenario.spec.ts` · `it('CA1: con una sola foto no hay miniaturas')` | Pantalla |
 | CA1 | Al tocar una miniatura, pasa a ser la foto grande | `perfil-escenario.spec.ts` · `it('CA1: la miniatura elegida pasa a ser la foto grande')` | Pantalla |
 | CA1 | Cada cancha con su nombre, tipo y precio por hora, en el orden en que llegan | `perfil-escenario.spec.ts` · `it('CA1: muestra las canchas con su tipo y su precio por hora')` | Pantalla |
 | CA1 | Con `soloLectura`, el mapa se centra en el punto y un clic no entrega nada; sin ella, sigue como en HU5 | `mapa-ubicacion.spec.ts` · `it('CA1 (HU19): …')` | Pantalla |
@@ -154,6 +157,7 @@ Las filas Dominio, Caso de uso, REST y Punta a punta ya existen; las de Pantalla
 | CA4 | `consultarPerfil` deja pasar el 404 de ERR-ESC-06 para que la pantalla lo muestre | `escenarios.service.spec.ts` · `it('CA4: …')` | Pantalla |
 | CA4 | 404 ERR-ESC-06: solo el mensaje tal como llega, sin la ficha | `perfil-escenario.spec.ts` · `it('CA4: si el escenario no existe o está inactivo muestra ERR-ESC-06 sin la ficha')` | Pantalla |
 | CA4 | Sin `RespuestaError`: ERR-GEN-07 del catálogo (AG-10) | `perfil-escenario.spec.ts` · `it('AG-10: …')` | Pantalla |
+| — | Mientras llega la respuesta no se muestra la ficha ni un error | `perfil-escenario.spec.ts` · `it('mientras llega la respuesta …')` | Pantalla |
 | CA5 | «Ver disponibilidad» lleva a `/canchas/{canchaId}/disponibilidad` de esa cancha | `perfil-escenario.spec.ts` · `it('CA5: Ver disponibilidad lleva a la disponibilidad de esa cancha')` | Pantalla |
 | CA6 | `/escenarios/:escenarioId` no lleva `sesionGuard` y carga el perfil; `/canchas/:canchaId/disponibilidad` existe | `app.routes.spec.ts` · `it('CA6 de HU19: …')` y `it('CA5 de HU19 (P7): …')` | Pantalla |
 

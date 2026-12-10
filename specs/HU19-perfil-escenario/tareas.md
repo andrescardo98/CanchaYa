@@ -19,6 +19,6 @@ La parte de la pantalla de [spec.md](spec.md) está **Aprobada**. Rama `feat/HU1
 - [x] T8 · Pantalla · `EscenariosService.consultarPerfil(id)` con las interfaces `PerfilEscenario` y `CanchaPerfil`, y sus pruebas en `escenarios.service.spec.ts` (CA1, CA4)
 - [x] T9 · Pantalla · `MapaUbicacion` con la entrada `soloLectura`: sin clic y centrado en el punto con `mapas.acercamientoEscenario` de `environment`; HU5 no cambia (CA1, P11)
 - [x] T10 · Pantalla · rutas `/escenarios/:escenarioId` (pública, con el componente `PerfilEscenario` todavía vacío) y `/canchas/:canchaId/disponibilidad` (`PaginaPendiente`, P7), con `app.routes.spec.ts` (CA5, CA6)
-- [ ] T11 · Pantalla · `escenarios/perfil-escenario/`: encabezado con calificación o INF-RSE-01, galería con imagen por defecto (`public/escenario-por-defecto.svg`, P10), descripción, contacto, mapa y errores ERR-ESC-06 y ERR-GEN-07 (CA1, CA2, CA3, CA4)
+- [x] T11 · Pantalla · `escenarios/perfil-escenario/`: encabezado con calificación o INF-RSE-01, galería con imagen por defecto (`public/escenario-por-defecto.svg`, P10), descripción, contacto, mapa y errores ERR-ESC-06 y ERR-GEN-07 (CA1, CA2, CA3, CA4), con `perfil-escenario.spec.ts` (9 pruebas) y la variable `--canchaya-calificacion` en `styles.scss`
 - [ ] T12 · Pantalla · la sección «Canchas» del perfil con tipo, precio por hora y «Ver disponibilidad» (CA1, CA5, P9)
 - [ ] T13 · Verificación · `npx ng lint`, `npx ng test --watch=false` y `npx ng build`; estado **Implementada (pantalla)** y `/pull-request`

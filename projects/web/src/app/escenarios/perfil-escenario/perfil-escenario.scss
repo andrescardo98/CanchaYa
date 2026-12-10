@@ -1,0 +1,149 @@
+// Primero el celular (AG-21): todo en una columna, en el orden del prototipo «12 Perfil del escenario»
+// (galería, sobre el escenario, canchas, contacto y mapa). En el computador, la información a la
+// izquierda y el contacto y el mapa a la derecha (.contenido de _pantalla-escenario).
+@use '../pantalla-escenario';
+
+.perfil-escenario {
+  max-width: 1216px;
+  margin: 0 auto;
+  padding-top: 16px;
+}
+
+// --- Encabezado: nombre, calificación o INF-RSE-01 y ubicación ------------------------------
+.encabezado {
+  margin-bottom: 24px;
+
+  h1 {
+    margin-bottom: 8px;
+  }
+}
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.dato {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    flex: none;
+  }
+}
+
+.estrella {
+  color: var(--canchaya-calificacion);
+}
+
+.calificacion {
+  color: var(--mat-sys-on-surface);
+  font-weight: 600;
+}
+
+// --- Galería (CA1, CA3) ----------------------------------------------------------------------
+.principal {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+.galeria__principal {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container);
+}
+
+.galeria__miniaturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.galeria__miniatura {
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 96px;
+    height: 64px;
+    object-fit: cover;
+  }
+
+  &--elegida {
+    border-color: var(--mat-sys-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+// --- Secciones de la izquierda ---------------------------------------------------------------
+.descripcion {
+  h2 {
+    margin: 0 0 8px;
+    font: var(--mat-sys-title-large);
+  }
+
+  p {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-large);
+  }
+}
+
+// --- Contacto y mapa -------------------------------------------------------------------------
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.contacto {
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font: var(--mat-sys-body-large);
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--mat-sys-primary);
+  }
+}
+
+// Más bajo que en el registro de HU5: aquí solo muestra dónde queda
+.mapa ::ng-deep .lienzo {
+  height: 16rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+}
