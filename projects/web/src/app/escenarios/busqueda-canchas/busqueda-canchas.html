@@ -1,0 +1,196 @@
+<section class="busqueda-canchas">
+  <h1>Buscar canchas</h1>
+  <p class="apoyo">Canchas disponibles de escenarios activos, con horario y precio publicados.</p>
+
+  <!-- AG-21: en el celular los filtros van ocultos detrás de este botón -->
+  <button
+    mat-stroked-button
+    type="button"
+    class="mostrar-filtros"
+    aria-controls="filtros"
+    [attr.aria-expanded]="filtrosAbiertos()"
+    (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+  >
+    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">tune</mat-icon>
+    {{ filtrosAbiertos() ? 'Ocultar filtros' : 'Mostrar filtros' }}
+  </button>
+
+  <div class="contenido">
+    <!-- Los filtros se combinan (HU18); la búsqueda sale al pulsar «Buscar» (P-P1) -->
+    <form
+      id="filtros"
+      class="filtros"
+      aria-label="Filtros de búsqueda"
+      [class.filtros--abiertos]="filtrosAbiertos()"
+      [formGroup]="formulario"
+      (ngSubmit)="buscar()"
+    >
+      @if (avisoFiltros(); as texto) {
+        <p class="aviso" role="alert">{{ texto }}</p>
+      }
+
+      <!-- CA1 y CA2: con la ubicación del navegador o por departamento y ciudad -->
+      <span class="rotulo" id="rotulo-ubicacion">Ubicación</span>
+      <mat-button-toggle-group
+        class="modo"
+        formControlName="modo"
+        aria-labelledby="rotulo-ubicacion"
+        [hideSingleSelectionIndicator]="true"
+        (change)="cambiarModo($event.value)"
+      >
+        <mat-button-toggle value="CERCA">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">near_me</mat-icon>
+          Cerca de mí
+        </mat-button-toggle>
+        <mat-button-toggle value="CIUDAD">
+          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">location_on</mat-icon>
+          Por ciudad
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <!-- CA1, CA10 y CA11 (P-P4): solo con el deslizador; sus límites salen de la respuesta -->
+      <span class="rotulo" id="rotulo-radio">Radio de búsqueda</span>
+      <!-- Se dibuja cuando llegan los límites: antes, el deslizador recortaría el radio a su máximo provisional -->
+      @if (limites(); as limites) {
+        <div class="radio">
+          <mat-slider [min]="limites.radioMinimoKm" [max]="limites.radioMaximoKm" step="1">
+            <input matSliderThumb formControlName="radioKm" aria-labelledby="rotulo-radio" />
+          </mat-slider>
+          <span class="radio__valor">{{ radioElegido() ?? '–' }} km</span>
+        </div>
+        <p class="ayuda radio__ayuda">
+          Entre {{ limites.radioMinimoKm }} y {{ limites.radioMaximoKm }} km.
+        </p>
+      }
+
+      <!-- CA3 -->
+      <mat-form-field>
+        <mat-label>Departamento</mat-label>
+        <mat-select formControlName="departamentoId">
+          <mat-option value="">Todos los departamentos</mat-option>
+          @for (departamento of departamentos(); track departamento.id) {
+            <mat-option [value]="departamento.id">{{ departamento.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Ciudad</mat-label>
+        <mat-select formControlName="ciudadId">
+          <mat-option value="">Cualquier ciudad</mat-option>
+          @for (ciudad of ciudades(); track ciudad.id) {
+            <mat-option [value]="ciudad.id">{{ ciudad.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- CA4 -->
+      <mat-form-field>
+        <mat-label>Tipo de cancha</mat-label>
+        <mat-select formControlName="tipoCanchaId">
+          <mat-option value="">Todos los tipos</mat-option>
+          @for (tipo of tipos(); track tipo.id) {
+            <mat-option [value]="tipo.id">{{ tipo.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- CA5 y CA6: los días de fechaMinima a fechaMaxima, sin convertir de zona (P-P6) -->
+      <mat-form-field>
+        <mat-label>Fecha</mat-label>
+        <mat-select formControlName="fecha">
+          <mat-option value="">Cualquiera</mat-option>
+          @for (fecha of fechas(); track fecha.valor) {
+            <mat-option [value]="fecha.valor">{{ fecha.etiqueta }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Hora</mat-label>
+        <mat-select formControlName="hora">
+          <mat-option value="">Cualquiera</mat-option>
+          @for (hora of horas; track hora) {
+            <mat-option [value]="hora">{{ hora }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <p class="ayuda">Si no indica fecha y hora, no se filtra por disponibilidad.</p>
+
+      <button mat-flat-button type="submit" [disabled]="buscando() || esperandoUbicacion()">
+        Buscar
+      </button>
+    </form>
+
+    <div class="resultados" aria-live="polite" [attr.aria-busy]="buscando()">
+      <!-- CA6, CA11 y AG-10: el mensaje del backend tal como llega, o ERR-GEN-07 -->
+      @if (aviso(); as texto) {
+        <p class="aviso" role="alert">{{ texto }}</p>
+      }
+
+      @if (respuesta(); as respuesta) {
+        <!-- CA2 y CA7 (P6): INF-ESC-03 o INF-ESC-01 tal como llegan -->
+        @if (respuesta.mensaje; as mensaje) {
+          <p class="informacion" role="status">{{ mensaje }}</p>
+        }
+
+        <p class="conteo">
+          {{ respuesta.resultados.length }}
+          {{ respuesta.resultados.length === 1 ? 'cancha encontrada' : 'canchas encontradas' }}
+          @if (respuesta.radioKm !== null) {
+            a {{ respuesta.radioKm }} km o menos
+          }
+        </p>
+
+        <!-- CA1 y CA2: en el orden en que llegan -->
+        <ul class="lista">
+          @for (cancha of respuesta.resultados; track cancha.canchaId) {
+            <li class="resultado">
+              <div class="resultado__encabezado">
+                <h2>{{ cancha.nombreEscenario }}</h2>
+                <!-- AG-20 (P-P5): solo si el escenario tiene reseñas -->
+                @if (cancha.calificacionPromedio !== null) {
+                  <span class="calificacion">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">star</mat-icon>
+                    {{ cancha.calificacionPromedio | number: '1.1-1' }}
+                  </span>
+                }
+              </div>
+              <p class="resultado__cancha">{{ cancha.nombreCancha }} · {{ cancha.tipoCancha }}</p>
+              <!-- CA1: la distancia solo llega con la ubicación del jugador -->
+              @if (cancha.distanciaKm !== null) {
+                <p class="resultado__distancia">
+                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true"
+                    >location_on</mat-icon
+                  >
+                  a {{ cancha.distanciaKm | number: '1.1-1' }} km
+                </p>
+              }
+              <div class="resultado__pie">
+                <p class="precio">
+                  {{ cancha.precioHora | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+                  <span class="precio__unidad">/ hora</span>
+                </p>
+                <!-- CA8: al perfil del escenario (HU19); el id va en la dirección, no en la pantalla (AG-14) -->
+                <a mat-flat-button [routerLink]="['/escenarios', cancha.escenarioId]"
+                  >Ver escenario</a
+                >
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- P9: el punto del jugador, el círculo del radio y un marcador por escenario, solo en el computador -->
+    @if (esComputador()) {
+      <app-mapa-busqueda
+        class="mapa"
+        [jugador]="puntoBuscado()"
+        [radioKm]="respuesta()?.radioKm ?? null"
+        [resultados]="respuesta()?.resultados ?? []"
+      />
+    }
+  </div>
+</section>

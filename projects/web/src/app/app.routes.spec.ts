@@ -2,6 +2,7 @@ import { routes } from './app.routes';
 import { PaginaPendiente } from './core/pagina-pendiente';
 import { sesionGuard } from './core/sesion.guard';
 import { AdministracionEscenarios } from './escenarios/administracion-escenarios/administracion-escenarios';
+import { BusquedaCanchas } from './escenarios/busqueda-canchas/busqueda-canchas';
 import { PerfilEscenario } from './escenarios/perfil-escenario/perfil-escenario';
 import { TiposCancha } from './escenarios/tipos-cancha/tipos-cancha';
 import { PAGINA_INICIO } from './identidad/pagina-inicio';
@@ -58,6 +59,19 @@ describe('rutas', () => {
 
   it('HU3 AG-11: /mi-perfil exige sesión', () => {
     expect(ruta('/mi-perfil')?.canActivate).toContain(sesionGuard);
+  });
+
+  it('CA9 de HU18: la búsqueda de canchas no exige sesión', async () => {
+    const canchas = ruta('/canchas');
+    expect(canchas?.canActivate).toBeUndefined();
+    expect(await canchas?.loadComponent?.()).toBe(BusquedaCanchas);
+  });
+
+  it('CA8 de HU18: «Ver escenario» lleva al perfil público de HU19', async () => {
+    const perfil = ruta('/escenarios/:escenarioId');
+    expect(perfil).toBeDefined();
+    expect(perfil?.canActivate).toBeUndefined();
+    expect(await perfil?.loadComponent?.()).toBe(PerfilEscenario);
   });
 
   it('AG-11: /canchas, /iniciar-sesion y /registro no exigen sesión', () => {

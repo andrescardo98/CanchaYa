@@ -69,7 +69,7 @@ Cada pantalla va en la carpeta del área cuyo módulo del backend la atiende (`i
 
 ## Pendientes
 
-- **Zona horaria de las fechas (D27, regla 3)**: `LOCALE_ID` ya es `es-CO` en `app.config.ts` (desde HU6: números y precios como `$ 80.000`), pero eso no fija la zona horaria. Cuando la primera pantalla muestre fechas u horas, se configura `America/Bogota` para el `DatePipe` (`DATE_PIPE_DEFAULT_OPTIONS`) en `app.config.ts`.
+- **Zona horaria de las fechas (D27, regla 3)**: `LOCALE_ID` ya es `es-CO` en `app.config.ts` (desde HU6: números y precios como `$ 80.000`), pero eso no fija la zona horaria. Cuando la primera pantalla muestre fechas **con hora** (instantes), se configura `America/Bogota` para el `DatePipe` (`DATE_PIPE_DEFAULT_OPTIONS`) en `app.config.ts`. Los días del calendario (`aaaa-mm-dd`, como `fechaMinima` de HU18) **no se convierten de zona**: `new Date('2026-12-10')` es la medianoche en UTC y en Bogotá se vería como el 9 de diciembre. Se formatean con la zona `'UTC'` fija en esa llamada y se envían al backend con el mismo texto que llegó (P-P6 de HU18, `busqueda-canchas.ts`).
 
 ## Despliegue en Render Static Site (todavía no se hace)
 

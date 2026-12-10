@@ -19,11 +19,16 @@ export const routes: Routes = [
     loadComponent: () => import('./identidad/perfil/perfil').then((m) => m.Perfil),
     canActivate: [sesionGuard],
   },
-  { path: 'canchas', component: PaginaPendiente }, // HU18: buscar canchas no exige sesión
+  {
+    path: 'canchas', // HU18: buscar canchas no exige sesión (CA9)
+    loadComponent: () =>
+      import('./escenarios/busqueda-canchas/busqueda-canchas').then((m) => m.BusquedaCanchas),
+  },
   // HU19 (P7): «Ver disponibilidad» lleva aquí. Pública (AG-11); HU20 reemplaza la página pendiente
   { path: 'canchas/:canchaId/disponibilidad', component: PaginaPendiente },
   {
-    path: 'escenarios/:escenarioId', // HU19: la ficha del escenario no exige sesión (CA6, AG-11)
+    // HU19: la ficha del escenario no exige sesión (CA6, AG-11). «Ver escenario» de HU18 lleva aquí (CA8)
+    path: 'escenarios/:escenarioId',
     loadComponent: () =>
       import('./escenarios/perfil-escenario/perfil-escenario').then((m) => m.PerfilEscenario),
   },

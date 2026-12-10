@@ -1,6 +1,6 @@
 # HU18 · Buscar canchas cercanas
 
-**Estado:** Implementada (24-nov-2026) · **HU:** [HU18](../../docs/historias/HU18.md) · **Módulos:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`), que hace la búsqueda, y Reservas (`co.edu.uco.canchaya.reservas`), que solo dice qué canchas tienen una reserva confirmada en la franja pedida
+**Estado:** Implementada (backend, 24-nov-2026) · Implementada (pantalla, 9-dic-2026) · **HU:** [HU18](../../docs/historias/HU18.md) · **Módulos:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`), que hace la búsqueda, y Reservas (`co.edu.uco.canchaya.reservas`), que solo dice qué canchas tienen una reserva confirmada en la franja pedida
 
 ## Fuentes
 
@@ -152,6 +152,49 @@ La HU pide un spike antes de implementar. Va como T1: una prueba con Testcontain
 
 Si el spike muestra algo distinto, se corrige esta especificación antes de seguir.
 
+## Pantalla
+
+El backend no cambia: el contrato es el del código real, [BusquedaCanchasController.java](../../projects/api/src/main/java/co/edu/uco/canchaya/escenarios/infrastructure/rest/BusquedaCanchasController.java) y [RespuestaBusquedaCanchas.java](../../projects/api/src/main/java/co/edu/uco/canchaya/escenarios/infrastructure/rest/RespuestaBusquedaCanchas.java), y coincide con la sección «Contrato del servicio». Los selectores usan `GET /api/departamentos`, `GET /api/departamentos/{id}/ciudades` y `GET /api/tipos-cancha`, públicos desde P8.
+
+- **Prototipo:** «11 Búsqueda de canchas». Título «Buscar canchas» y el apoyo «Canchas disponibles de escenarios activos, con horario y precio publicados.».
+  - **Computador:** tres columnas. A la izquierda, la tarjeta de filtros: «Ubicación» con dos botones («Cerca de mí» y «Por ciudad»), «Radio de búsqueda» (deslizador con el valor en km y la ayuda «Entre {mínimo} y {máximo} km.»), «Departamento», «Ciudad», «Tipo de cancha», «Fecha» y «Hora», la ayuda «Si no indica fecha y hora, no se filtra por disponibilidad.» y el botón «Buscar» (P-P1, que el prototipo no tiene). En el centro, el conteo («6 canchas encontradas a 5 km o menos») y una tarjeta por resultado. A la derecha, el mapa.
+  - **Celular:** una columna. Los filtros quedan ocultos detrás del botón «Mostrar filtros» (al abrirlos dice «Ocultar filtros»; «Buscar» también los cierra, P-P1), luego el conteo y las tarjetas. El mapa no se muestra, como en el prototipo.
+  - **Tarjeta de resultado:** nombre del escenario, la calificación con estrella (solo si llega, P-P5; no se muestra INF-RSE-01, que es del perfil de HU19), «{cancha} · {tipo}», la distancia «a 1,2 km» (solo si llega, CA1), el precio «$ 80.000 / hora» y el botón «Ver escenario» (CA8).
+  - Los rótulos, las ayudas y el conteo son textos de la interfaz, no mensajes del catálogo, y van en la plantilla, como en HU5 a HU7. Los números del conteo y de las ayudas salen de la respuesta.
+  - **No se construye:** la foto y la ciudad de cada tarjeta, porque la respuesta no las trae (P-P2); la etiqueta «HU18 · BÚSQUEDA DE CANCHAS», el pie de página y la barra superior con «Buscar canchas», «Iniciar sesión» y «Crear cuenta» (HU4).
+- **Ruta:** `/canchas`, que ya existe con `PaginaPendiente` y es la página de inicio del jugador (HU2). Pasa a `loadComponent` con la pantalla nueva y **sin** `sesionGuard` (CA9, AG-11). Para CA8 se agrega `/escenarios/:escenarioId`, también pública, con `PaginaPendiente` hasta que exista la pantalla de HU19 (P-P3). Es la misma ruta, con el mismo parámetro, que crea la rama `feat/HU19-pantalla-perfil-escenario` (P7 de HU19): la rama que se una de segunda tendrá un conflicto en `app.routes.ts`, y al resolverlo debe quedar el componente real de HU19, no `PaginaPendiente`. HU19 se unió primero (#49): al unir `main` en esta rama (9-dic-2026), `/escenarios/:escenarioId` quedó con `PerfilEscenario`, y la prueba de CA8 en `app.routes.spec.ts` ahora lo verifica.
+- **Componentes y servicios:**
+  - `escenarios/busqueda-canchas/busqueda-canchas.ts` (+ `.html`, `.scss`, `.spec.ts`): componente standalone con el formulario reactivo de filtros, el conteo y las tarjetas. Angular Material `MatButtonToggle`, `MatSlider`, `MatFormField`, `MatSelect`, `MatButton` y `MatIcon`.
+  - `escenarios/busqueda-canchas.service.ts`: `buscar(filtros)` arma los `HttpParams` solo con los filtros que tienen valor y devuelve `RespuestaBusquedaCanchas` tipada. Como un `@Service` de Spring que envuelve un cliente HTTP.
+  - `escenarios/mapa-busqueda/mapa-busqueda.ts` (+ `.scss`, `.spec.ts`): mapa de Leaflet con OpenStreetMap (D31), igual que `mapa-ubicacion` de HU5. Recibe el punto del jugador, el radio aplicado y los resultados; dibuja el punto, el círculo del radio (si llegó `radioKm`) y un marcador por escenario (no por cancha) con su nombre, y encuadra todo. El nombre va como texto (`textContent`) y no como HTML, porque Leaflet pondría un texto suelto con `innerHTML` y el nombre lo escribe el administrador del escenario. Se crea solo desde 960 px de ancho (`BreakpointObserver` del CDK): de 960 a 1199 px va encima de los resultados y desde 1200 px a la derecha, como en el prototipo. Solo muestra: no decide nada. La dirección de las teselas sale de `environment.mapas` (regla 6). Se reutiliza el ícono de círculo de `mapa-ubicacion`, sin imágenes de Leaflet.
+  - Se reutilizan `ubicacion/ubicacion.service.ts` (departamentos y ciudades, que ya decía que lo usaría HU18), `CanchasService.tiposCancha()` (HU6), `MensajesService` y `mensajeDeError` de `core/errores-formulario.ts` (el `mensaje` del backend tal como llega, o ERR-GEN-07).
+  - La ubicación del navegador se pide con `navigator.geolocation.getCurrentPosition` dentro de un servicio pequeño, `escenarios/ubicacion-jugador.service.ts`, para poder reemplazarlo en las pruebas (como un `@Bean` que se cambia por un doble).
+- **Al abrir:**
+  1. Se piden los departamentos y los tipos de cancha. Si alguno falla, su `mensaje` (o ERR-GEN-07) va en el aviso, pero la búsqueda funciona igual con los demás filtros.
+  2. El modo «Cerca de mí» queda elegido y se pide la ubicación al navegador (restricción de diseño de la HU).
+     - Si la da: se busca con `latitud` y `longitud` y **sin** `radioKm`, para que el backend use su radio por defecto (CA10, PAR-ESC-04). El deslizador toma el `radioKm` que responde.
+     - Si la niega, el navegador no la tiene o no responde: el modo pasa a «Por ciudad», el deslizador se deshabilita y se busca sin ubicación (CA2). El backend responde INF-ESC-03 si hay resultados (P6).
+  3. La primera respuesta trae `radioMinimoKm`, `radioMaximoKm`, `fechaMinima` y `fechaMaxima`, que fijan los límites del deslizador y las fechas de la lista: la pantalla no escribe 1, 30, 5 ni 30 días (regla 7). Mientras no llegue la primera respuesta (o su error), los filtros quedan deshabilitados, y «Buscar» también mientras se espera la ubicación o una respuesta. El deslizador y las fechas solo aparecen con los límites: si la primera búsqueda falla, se puede buscar con los demás filtros. El deslizador se dibuja cuando llegan los límites, porque antes recortaría el radio a un máximo provisional.
+- **Filtros** (todos opcionales, se combinan). Elegir un filtro no busca: la búsqueda sale al pulsar «Buscar» (P-P1), además de la automática al abrir:
+
+  | Filtro | Control | Opciones y reglas que solo guían (AC-03.1) |
+  |---|---|---|
+  | Ubicación | «Cerca de mí» / «Por ciudad» | «Cerca de mí» vuelve a pedir la ubicación al navegador; si la niega, vuelve a «Por ciudad». «Por ciudad» no envía `latitud`, `longitud` ni `radioKm` |
+  | Radio de búsqueda | Deslizador de `radioMinimoKm` a `radioMaximoKm`, de 1 en 1, con el valor al lado, que no se puede editar (P-P4) | Solo con «Cerca de mí». No se puede elegir un valor fuera del rango ni con decimales (P-P4), así que la pantalla no muestra ERR-GEN-04: si el backend lo responde, va en el aviso (CA11) |
+  | Departamento | Lista con «Todos los departamentos» | Al cambiarlo se piden sus ciudades y se limpia la ciudad (CA3) |
+  | Ciudad | Lista con «Cualquier ciudad» | Deshabilitada hasta elegir un departamento (CA3) |
+  | Tipo de cancha | Lista con «Todos los tipos» | El `nombre` de cada tipo; se envía su `id` (CA4) |
+  | Fecha | Lista con «Cualquiera» y los días de `fechaMinima` a `fechaMaxima` («mié 10 dic») | Los días salen de la respuesta, no del reloj del dispositivo (AG-17, D27). Son días del calendario, no instantes: la etiqueta se arma desde el texto `aaaa-mm-dd` con la zona `'UTC'` fija en esa llamada, y al backend se envía el mismo texto que llegó, sin pasarlo por `Date` (P-P6). Al quitar la fecha se quita la hora (CA5) |
+  | Hora | Lista con «Cualquiera» y las horas en punto de 00:00 a 23:00 | Deshabilitada hasta elegir una fecha, como en el prototipo, porque `hora` exige `fecha`. Las horas se arman con un ciclo de horas en punto, como en HU7 (P3 de HU7). La pantalla no decide qué horas están libres: lo decide el backend (CA5, RT-01) |
+
+- **Respuestas de `GET /api/canchas/busqueda`:**
+  - `200`: se reemplazan los resultados, en el orden en que llegan (el orden lo decide el backend, CA1 y CA2). El conteo dice «{n} canchas encontradas» (o «1 cancha encontrada») y, si llegó `radioKm`, agrega «a {radioKm} km o menos». Si llega `mensaje` (INF-ESC-01 o INF-ESC-03) se muestra tal como llega en un aviso informativo encima de los resultados (CA2, CA7, AG-09). Precio con el mismo formato de HU6 (`currency: 'COP' : 'symbol-narrow' : '1.0-0'`), distancia y calificación con un decimal (`number: '1.1-1'`, «1,2» por `LOCALE_ID` es-CO, AG-20).
+  - `400` (ERR-GEN-01, 02, 04 o 07) y `422` (ERR-HOR-10): el `mensaje` en el aviso de error, y los resultados anteriores se quitan para no mostrar unos que no corresponden a los filtros (CA6, CA11). Los filtros elegidos se conservan (AG-04).
+  - Sin `RespuestaError` (sin conexión o 500): `mensajes.texto('ERR-GEN-07')` (AG-10).
+  - Mientras espera, el botón «Buscar» queda deshabilitado; si se lanza otra búsqueda antes de que llegue la anterior, la anterior se descarta (`switchMap`), para que no la pise una respuesta vieja.
+- **CA8:** «Ver escenario» es un enlace (`routerLink`) a `/escenarios/{escenarioId}`. El `escenarioId` va en la dirección, pero no se muestra en la pantalla (AG-14).
+- **CA en la pantalla:** filas «Pantalla» de la tabla siguiente, con `HttpTestingController` en lugar del backend y un doble de `UbicacionJugadorService`.
+
 ## Criterios de aceptación → pruebas
 
 Clases de prueba: **Dom** = `HorarioRecurrenteValidarFechaConsultableTest`; **CU** = `BuscarCanchasCasoUsoTest` (dobles en memoria); **Spike** = `BusquedaPostgisSpikeTest`; **Per** = `BusquedaCanchasPersistenciaTest` (`@DataJpaTest` con PostGIS real); **Res** = `ConsultaFranjasOcupadasPersistenciaTest` (Reservas); **REST** = `BusquedaCanchasControllerTest`; **P2P** = `BusquedaCanchasPuntaAPuntaTest` (aplicación completa, sin token, reloj real); **Conf** = `ParametrosBusquedaTest`; **Cat** = `CatalogoMensajesTest`.
@@ -191,6 +234,36 @@ Clases de prueba: **Dom** = `HorarioRecurrenteValidarFechaConsultableTest`; **CU
 | AG-14 | La respuesta no expone estados ni datos del administrador | `respuesta_noExponeEstadosNiAdministrador` | REST |
 | — | Los parámetros de la URL llegan completos al caso de uso | `losParametrosLleganAlCasoDeUso` | REST |
 
+Pruebas de la pantalla (Vitest): **Svc** = `busqueda-canchas.service.spec.ts`; **Pant** = `busqueda-canchas.spec.ts`; **Mapa** = `mapa-busqueda.spec.ts`; **Rutas** = `app.routes.spec.ts`.
+
+| CA | Qué se verifica en la pantalla | Prueba | Clase |
+|---|---|---|---|
+| CA1, CA10 | Solo envía los filtros con valor; con ubicación y sin radio no envía `radioKm` | `it('CA1 y CA10: envía la ubicación sin radio para que el backend use el de por defecto')` | Svc |
+| CA1 | Con la ubicación permitida: busca con `latitud` y `longitud`, muestra las tarjetas en el orden de la respuesta, con «a 1,2 km», el precio y el conteo «a 5 km o menos» | `it('CA1 y CA10: con ubicación busca sin radio y muestra las canchas en el orden del backend con su distancia')` | Pant |
+| CA1 | Al mover el radio y buscar, envía `radioKm` con el valor elegido; los límites del deslizador son los de la respuesta | `it('CA1: el radio elegido se envía y sus límites salen de la respuesta')` | Pant |
+| CA1, P9 | Un marcador por escenario (aunque tenga varias canchas), el punto del jugador y el círculo del radio | `it('CA1: dibuja un marcador por escenario y el círculo del radio')` | Mapa |
+| CA1 | El nombre del escenario va como texto, sin interpretar HTML | `it('CA1: el nombre del escenario va como texto, sin interpretar HTML')` | Mapa |
+| CA2 | Sin ubicación, solo los escenarios: sin punto ni círculo | `it('CA2: sin la ubicación del jugador no hay punto ni círculo, solo los escenarios')` | Mapa |
+| D31 | Sin resultados, el centro de `environment.mapas` y el crédito de OpenStreetMap; una búsqueda nueva reemplaza los marcadores | `it('D31: sin resultados abre en el centro de la configuración, con el crédito de OpenStreetMap')`, `it('una búsqueda nueva reemplaza los marcadores de la anterior')` | Mapa |
+| CA1, CA2, AG-21 | En el computador el mapa recibe el punto, el radio y los resultados (con «Por ciudad», sin punto ni radio); en el celular no se crea | `it('CA1: en el computador el mapa recibe…')`, `it('CA2: «Por ciudad» no le pasa al mapa el punto del jugador')`, `it('AG-21: en el celular no se muestra el mapa, como en el prototipo')` | Pant |
+| CA2 | Ubicación negada: modo «Por ciudad», radio deshabilitado, busca sin coordenadas y muestra INF-ESC-03 tal como llega, sin distancia | `it('CA2: sin permiso de ubicación busca sin coordenadas y muestra INF-ESC-03')` | Pant |
+| CA3 | Al elegir departamento pide sus ciudades y la ciudad se habilita; envía `departamentoId` y `ciudadId`; al cambiar el departamento se limpia la ciudad | `it('CA3: filtra por departamento y ciudad')` | Pant |
+| CA4 | Envía `tipoCanchaId` del tipo elegido | `it('CA4: filtra por tipo de cancha')` | Pant |
+| CA5 | La hora está deshabilitada sin fecha; con las dos envía `fecha` y `hora` (la fecha, el mismo texto que llegó); las fechas de la lista van de `fechaMinima` a `fechaMaxima` | `it('CA5: envía la fecha y la hora elegidas')` | Pant |
+| CA5, CA6 (P-P6) | `2026-12-10` se muestra como «jue 10 dic» y se envía igual con cualquier zona del dispositivo: una prueba con `TZ=America/Bogota` y otra con `TZ=Asia/Tokyo` (sin la zona `'UTC'` fija, en Bogotá sale «mié 9 dic») | `it('P-P6: el día del calendario no cambia con la zona horaria del dispositivo (<zona>)')` | Pant |
+| CA6 | 422 con ERR-HOR-10: el mensaje tal como llega y sin resultados | `it('CA6: muestra ERR-HOR-10 del backend y quita los resultados')` | Pant |
+| CA7 | Lista vacía con INF-ESC-01: el mensaje tal como llega y el conteo en 0 | `it('CA7: sin resultados muestra INF-ESC-01')` | Pant |
+| CA8 | «Ver escenario» lleva a `/escenarios/{escenarioId}` sin mostrar el id | `it('CA8: Ver escenario lleva al perfil del escenario')` | Pant |
+| CA8 | `/escenarios/:escenarioId` existe y no exige sesión | `it('CA8 de HU18: el perfil del escenario es público')` | Rutas |
+| CA9 | `/canchas` no lleva `sesionGuard` y carga la búsqueda | `it('CA9 de HU18: la búsqueda de canchas no exige sesión')` | Rutas |
+| CA11 | 400 con ERR-GEN-04: el mensaje tal como llega | `it('CA11: muestra ERR-GEN-04 del backend')` | Pant |
+| AG-20 | Sin `calificacionPromedio` no se muestra la estrella; con ella, un decimal | `it('AG-20: la calificación solo se muestra si llega')` | Pant |
+| AG-10 | Sin `RespuestaError`: ERR-GEN-07 del catálogo | `it('AG-10: sin respuesta del backend muestra ERR-GEN-07')` | Pant |
+| P-P1 | Elegir un filtro no busca; solo «Buscar» | `it('P-P1: elegir un filtro no busca; solo «Buscar»')` | Pant |
+| CA2 | «Por ciudad» no envía la ubicación ni el radio; «Cerca de mí» vuelve a pedirla y, si se niega, queda «Por ciudad» | `it('CA2: «Por ciudad» no envía la ubicación ni el radio, y «Cerca de mí» vuelve a pedirla')`, `it('CA2: sin permiso de ubicación queda «Por ciudad», con el radio deshabilitado')` | Pant |
+| AG-21 | En el celular, «Mostrar filtros» abre el panel y «Buscar» lo cierra | `it('AG-21: en el celular «Mostrar filtros» abre el panel y «Buscar» lo cierra')` | Pant |
+| — | Si no cargan los tipos de cancha, ERR-GEN-07 en los filtros y la búsqueda funciona igual | `it('si no se pueden cargar los tipos de cancha, avisa y la búsqueda funciona igual')` | Pant |
+
 ## Decisiones tomadas (24-nov-2026)
 
 **P1 · La búsqueda queda en Escenarios.** Escenarios define el puerto de salida `ConsultaFranjasOcupadas`, que implementa Reservas, con el mismo patrón de `ConsultaReservasFuturas` (D08). La tabla de módulos no cambia y `ArquitecturaTest` ya lo permite. Conviene registrarlo en el Excel de decisiones y en `componentes.md`.
@@ -215,6 +288,20 @@ Clases de prueba: **Dom** = `HorarioRecurrenteValidarFechaConsultableTest`; **CU
 
 Ninguna.
 
+## Decisiones de la pantalla (9-dic-2026)
+
+**P-P1 · Botón «Buscar».** Los CA dicen «cuando… ejecute la búsqueda», que es una acción del jugador. Se busca sola solo al abrir; después, al pulsar «Buscar», que en el celular también cierra el panel de filtros. Así sale una petición por intención y no una por cada filtro que se toque. El prototipo no tiene el botón: se reporta.
+
+**P-P2 · Sin foto ni ciudad en la tarjeta.** La HU no las pide y el servicio no las devuelve; agregarlas sería cambiar el backend sin un CA que lo exija (regla 5). Es la misma situación de P8 de HU19: las dos diferencias del prototipo se reportan juntas.
+
+**P-P3 · «Ver escenario» lleva a `/escenarios/:escenarioId`**, pública, con `PaginaPendiente`. Coincide con P7 de HU19, que crea la misma ruta con la pantalla real: al resolver el conflicto de `app.routes.ts` queda el componente de HU19.
+
+**P-P4 · Radio solo con el deslizador**, con el valor al lado sin poder editarlo. CA11 («Dado que se recibe una búsqueda») lo valida el backend y ya lo prueba con ERR-GEN-04; la pantalla muestra ese error en el aviso si llega. El prototipo muestra una caja que parece editable: se reporta.
+
+**P-P5 · La estrella solo aparece si llega la calificación** (AG-20). Hoy el adaptador temporal de HU19 siempre la entrega vacía. En las tarjetas no se muestra INF-RSE-01, que es del perfil (CA2 de HU19).
+
+**P-P6 · Días del calendario sin convertir de zona.** `fechaMinima` y `fechaMaxima` son días (`2026-12-10`), no instantes: `new Date('2026-12-10')` es la medianoche en UTC y, mostrada en Bogotá (UTC-5), sale el 9 de diciembre. Configurar `America/Bogota` en el `DatePipe` es justo lo que lo daña. Las etiquetas se arman desde el texto con la zona `'UTC'` fija en esa llamada, al backend se envía el mismo texto, y una prueba lo demuestra con dos zonas del dispositivo. El pendiente de `projects/web/AGENTS.md` se aclara: los días `aaaa-mm-dd` no se convierten de zona; `America/Bogota` aplica solo a fechas con hora.
+
 ## Pendientes en los Excel de origen
 
 | Excel | Cambio | Estado |
@@ -224,10 +311,12 @@ Ninguna.
 | Catálogo de mensajes, columna de las HU que usan cada código | Agregar HU18 a `ERR-GEN-01` (latitud sin longitud, hora sin fecha) y a `ERR-GEN-02` (hora que no está en punto, P5) | Pendiente |
 | Tallaje, hoja HU18, «Catálogo de mensajes» | Agregar `ERR-GEN-01` y `ERR-GEN-02` a los códigos usados en esta HU | Pendiente |
 | Aspectos generales, AG-11 | Aclarar que los selectores de departamento, ciudad y tipo de cancha tampoco exigen sesión, porque son parte de buscar canchas (P8) | Pendiente |
+| Prototipos, «11 Búsqueda de canchas» | Tres diferencias con la pantalla: falta el botón «Buscar» (P-P1); la tarjeta muestra foto y ciudad, que HU18 no pide (P-P2, reportar junto con P8 de HU19); la caja del radio parece editable y solo muestra el valor del deslizador (P-P4) | Pendiente |
 
 ## Fuera de alcance
 
-- La pantalla: el permiso de ubicación del navegador, el mapa, el control del radio, el selector de fecha y la navegación al perfil (CA8).
+- En el backend, la pantalla: se especificó después, en la sección «Pantalla».
+- En la pantalla: la foto y la ciudad de cada tarjeta (P-P2), la pantalla del perfil del escenario (HU19, P-P3), la barra superior con sus enlaces (HU4) y guardar los filtros entre visitas.
 - Paginar los resultados: la HU no lo pide y el volumen es pequeño (D16).
 - La disponibilidad completa de una cancha (HU20) y la reserva (HU21).
 - La calificación real: llega con Reputación en el Release 3 (P1 de HU19); por ahora siempre `null`.
