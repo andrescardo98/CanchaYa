@@ -85,14 +85,14 @@ Sin migraciones: la tabla `tipo_cancha` de la V1 ya tiene la restricción única
 
 - **Prototipo:** «10 Tipos de cancha» en [celular](../../docs/prototipos/celular/10-tipos-de-cancha.png) y [computador](../../docs/prototipos/computador/10-tipos-de-cancha.png). En computador, la tarjeta «Catálogo» a la izquierda y «Nuevo tipo de cancha» a la derecha; en celular, una debajo de la otra. Diferencias con lo que construye esta HU (P1): la columna «Canchas» y los botones «Editar» y «Eliminar» no se muestran (son de HU14, HU16 y HU17); la barra superior con el menú «Escenarios · Tipos de cancha» es de HU4 (P6).
 - **Ruta:** `/administracion/tipos-cancha`, hija de `/administracion`, que ya lleva `sesionGuard` (HU13, P6). Exige sesión (AG-11).
-- **Componentes y servicio:** `escenarios/tipos-cancha/tipos-cancha.ts` (componente `TiposCancha`, con su `.html`, `.scss` y `.spec.ts`) y `escenarios/tipos-cancha.service.ts` (`TiposCanchaService`: `listar()`, `registrar(datos)` que devuelve el `mensaje` de EXI-TCA-01, y `codigoDisponible(codigo)` que devuelve `null` o el mensaje de ERR-TCA-02). Reutiliza la interfaz `TipoCancha` de `canchas.service.ts`. Angular Material: `mat-card`, `mat-table`, `mat-form-field`, `matInput`, `mat-flat-button` y `MatSnackBar`, como `canchas-escenario`.
+- **Componentes y servicio:** `escenarios/tipos-cancha/tipos-cancha.ts` (componente `TiposCancha`, con su `.html`, `.scss` y `.spec.ts`) y `escenarios/tipos-cancha.service.ts` (`TiposCanchaService`: `listar()`, `registrar(datos)` que devuelve el `mensaje` de EXI-TCA-01, y `codigoDisponible(codigo)` que devuelve `null` o el mensaje de ERR-TCA-02). Reutiliza la interfaz `TipoCancha` de `canchas.service.ts`. Angular Material: `mat-table`, `mat-form-field`, `matInput` y `mat-flat-button`; las tarjetas, los avisos y el mensaje de éxito son los estilos compartidos de `_pantalla-escenario.scss`, como en `canchas-escenario`.
 - **Formulario** (solo guía al usuario, AC-03.1; los textos salen de `MensajesService`):
   - Código: obligatorio (ERR-GEN-01), de 2 a 5 caracteres (ERR-GEN-03), solo letras y dígitos (ERR-GEN-02 con `formato.codigo`). Se muestra en mayúsculas mientras se escribe (P4). Ayuda «De 2 a 5 caracteres: letras mayúsculas y dígitos.» (`formato.codigo`).
   - Nombre: obligatorio y sin solo espacios (ERR-GEN-01), de 1 a 50 caracteres (ERR-GEN-03).
   - Capacidad de jugadores: obligatoria (ERR-GEN-01), número entero (ERR-GEN-02 con `formato.capacidadJugadores`), entre 2 y 22 (ERR-TCA-03, P2 y P3). Ayuda «Entre 2 y 22.».
   - Los errores aparecen al perder el foco o al intentar enviar (`soloTocados`, AG-02); con datos correctos no se muestra nada (CA6).
   - Al perder el foco del código, si es válido, se consulta `codigo-disponible` y, si está ocupado, se muestra junto al campo el mensaje de ERR-TCA-02 tal como llega (CA8).
-- **Respuestas del backend:** con 201 se muestra el `mensaje` (EXI-TCA-01) en un `MatSnackBar`, se limpia el formulario y se vuelve a cargar la lista (CA1). Con 400 o 422 cada error se muestra en su campo si trae `campo` (ERR-TCA-02 en código, ERR-TCA-03 en capacidad, según el mapa código → campo como en HU6), o arriba del formulario si no. Con 403 (ERR-TCA-01) se muestra el mensaje tal como llega (CA3). Si no llega una `RespuestaError`, ERR-GEN-07 (AG-10).
+- **Respuestas del backend:** con 201 se muestra el `mensaje` (EXI-TCA-01) como texto de éxito dentro del formulario, encima del botón (`role="status"`, como en HU6; P8), se limpia el formulario y se vuelve a cargar la lista (CA1). Con 400 o 422 cada error se muestra en su campo si trae `campo` (ERR-TCA-02 en código, ERR-TCA-03 en capacidad, según el mapa código → campo como en HU6), o en el aviso encima del botón si no. Con 403 (ERR-TCA-01) se muestra el mensaje tal como llega (CA3). Si no llega una `RespuestaError`, ERR-GEN-07 (AG-10).
 - **CA en la pantalla:** CA1, CA2, CA3, CA6, CA7 y CA8, con pruebas de Vitest en `tipos-cancha.spec.ts` (`it('CAn: …')`, con `HttpTestingController`). CA4 y CA5 se ven como un error del backend mostrado en su campo.
 
 ## Criterios de aceptación → pruebas
@@ -146,6 +146,9 @@ Hasta que HU4 agregue el menú de la barra superior.
 
 **P7 · `GET /api/tipos-cancha` pasa a `TipoCanchaController` (aprobada el 9-dic-2026)**
 Agrupa los servicios del recurso. No cambia ni la entrada ni la respuesta, ni sigue siendo pública, así que la pantalla de HU6 y el filtro de HU18 no se enteran. La garantía son las pruebas que ya existen: `ca10ListaLosTiposDeCancha` se mueve tal cual de `CanchaControllerTest` a `TipoCanchaControllerTest` (es un `@WebMvcTest` del controlador, así que tiene que ir con él), y `RegistroCanchaPuntaAPuntaTest.ca10LosTiposSalenDelCatalogoCargado` y `BusquedaCanchasPuntaAPuntaTest.CA9_filtrosSinSesion_200` siguen pasando sin cambios. Por eso las pruebas punta a punta de HU15 borran los tipos que crean: `ca10LosTiposSalenDelCatalogoCargado` espera exactamente los 3 de la V2.
+
+**P8 · El mensaje de éxito va dentro del formulario (aprobada el 9-dic-2026)**
+La especificación decía `MatSnackBar` «como `canchas-escenario`», pero ninguna pantalla lo usa: HU6 muestra EXI-CAN-01 como texto encima del botón. HU15 hace lo mismo con EXI-TCA-01, para que todas las pantallas se vean igual.
 
 ## Fuera de alcance
 

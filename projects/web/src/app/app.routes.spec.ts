@@ -1,6 +1,7 @@
 import { routes } from './app.routes';
 import { sesionGuard } from './core/sesion.guard';
 import { AdministracionEscenarios } from './escenarios/administracion-escenarios/administracion-escenarios';
+import { TiposCancha } from './escenarios/tipos-cancha/tipos-cancha';
 import { PAGINA_INICIO } from './identidad/pagina-inicio';
 
 function ruta(url: string) {
@@ -37,6 +38,14 @@ describe('rutas', () => {
     const escenarios = hijas.find((r) => r.path === 'escenarios');
     const componente = await escenarios?.loadComponent?.();
     expect(componente).toBe(AdministracionEscenarios);
+  });
+
+  it('HU15 (P1 y P6): /administracion/tipos-cancha carga la pantalla de tipos de cancha y exige sesión', async () => {
+    const administracion = ruta('/administracion');
+    const tipos = administracion?.children?.find((r) => r.path === 'tipos-cancha');
+    expect(await tipos?.loadComponent?.()).toBe(TiposCancha);
+    // La hija no repite el guard: Angular revisa primero el de la ruta padre
+    expect(administracion?.canActivate).toContain(sesionGuard);
   });
 
   it('HU7 (P1): los horarios del escenario son una ruta hija de /mis-escenarios, que exige sesión', () => {

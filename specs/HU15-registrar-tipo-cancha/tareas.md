@@ -8,5 +8,5 @@
 - [x] T4 · REST · `TipoCanchaController` (`POST /api/tipos-cancha`, `GET /api/tipos-cancha/codigo-disponible` y el `GET /api/tipos-cancha` que se mueve de `CanchaController`), `SolicitudRegistroTipoCancha`, `RespuestaRegistroTipoCancha`, `CodigoTipoCanchaDisponible`, `ERR-TCA-01 → 403`, y los mensajes, campos y formatos en `catalogo-mensajes.properties` (CA1 a CA5, CA8)
 - [x] T5 · Punta a punta · `RegistroTipoCanchaPuntaAPuntaTest`: registrar y verlo en la lista, sin rol, código repetido, capacidad fuera de rango y código disponible (CA1, CA3, CA4, CA5, CA8)
 - [x] T6 · Pantalla · `campos` y `formatos` nuevos en `catalogo-mensajes.json` (con `scripts/exportar_docs.py`) y `TiposCanchaService`, con su prueba (CA1, CA8)
-- [ ] T7 · Pantalla · componente `TiposCancha` y ruta `/administracion/tipos-cancha`, en celular y computador (CA1, CA2, CA3, CA6, CA7, CA8)
+- [x] T7 · Pantalla · componente `TiposCancha` y ruta `/administracion/tipos-cancha`, en celular y computador (CA1, CA2, CA3, CA6, CA7, CA8)
 - [ ] T8 · Verificación · `./mvnw verify`; `npx ng lint`, `npx ng test --watch=false` y `npx ng build`; `/pull-request`

@@ -1,0 +1,62 @@
+// Primero el celular (AG-21): el catálogo y el formulario van uno debajo del otro, y la tabla se
+// desplaza a lo ancho. En el computador van lado a lado, como en el prototipo «10 Tipos de cancha».
+// Las tarjetas, el texto de apoyo y los avisos son los de las pantallas de escenarios.
+@use '../pantalla-escenario';
+
+.tipos-cancha {
+  max-width: 1216px;
+  margin: 0 auto;
+  padding-top: 16px;
+}
+
+// --- Catálogo (CA1) --------------------------------------------------------------------------
+.tabla {
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 14px;
+}
+
+table {
+  width: 100%;
+  background: transparent;
+}
+
+th.mat-mdc-header-cell {
+  background-color: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+td.mat-mdc-cell {
+  font: var(--mat-sys-body-medium);
+}
+
+td.codigo {
+  font-weight: 600;
+}
+
+// --- Formulario «Nuevo tipo de cancha» ------------------------------------------------------
+.nuevo-tipo {
+  display: flex;
+  flex-direction: column;
+
+  h2 {
+    margin-bottom: 8px;
+  }
+
+  mat-error {
+    font: var(--mat-sys-body-small);
+  }
+
+  button {
+    width: 100%;
+    margin-top: 16px;
+  }
+}
+
+// Error del registro: el aviso va pegado al botón, no con el margen de arriba de la pantalla
+.nuevo-tipo .aviso {
+  margin: 16px 0 0;
+}
