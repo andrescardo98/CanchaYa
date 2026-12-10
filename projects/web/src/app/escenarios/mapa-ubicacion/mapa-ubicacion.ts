@@ -23,6 +23,7 @@ export interface Punto {
  * Al tocarlo entrega el punto con `marcar`, y dibuja el que le pasa el formulario en `punto`: el
  * formulario es el que lo guarda, así que si se limpia, el punto desaparece del mapa (AG-04).
  * No revisa el rango de las coordenadas: eso lo decide el backend (política 3, ERR-ESC-03).
+ * La ficha del escenario (HU19) lo usa con `soloLectura` para mostrar dónde queda.
  */
 @Component({
   selector: 'app-mapa-ubicacion',
@@ -32,6 +33,11 @@ export interface Punto {
 export class MapaUbicacion {
   /** El punto que ya está marcado, o null si no hay. */
   readonly punto = input<Punto | null>(null);
+  /**
+   * P11 de HU19: la ficha del escenario solo muestra dónde queda. El mapa no escucha los toques y se
+   * centra en el punto. Falsa por defecto, así el formulario de HU5 no cambia.
+   */
+  readonly soloLectura = input(false);
   /** El punto que se acaba de tocar. */
   readonly marcar = output<Punto>();
 
@@ -54,7 +60,14 @@ export class MapaUbicacion {
       centro.acercamiento,
     );
     L.tileLayer(urlTeselas, { attribution: credito }).addTo(this.mapa);
-    this.mapa.on('click', (evento: L.LeafletMouseEvent) => {
+    if (!this.soloLectura()) {
+      this.escucharToques(this.mapa);
+    }
+    this.dibujar(this.punto());
+  }
+
+  private escucharToques(mapa: L.Map): void {
+    mapa.on('click', (evento: L.LeafletMouseEvent) => {
       // CA5: al desplazarse, el mapa repite el mundo y puede dar longitudes como 284.6; wrap() las
       // devuelve al rango de -180 a 180 sin cambiar el punto. Solo se usa si hace falta, porque su
       // cálculo cambia los últimos decimales (-75.33 quedaría -75.32999999999998)
@@ -62,7 +75,6 @@ export class MapaUbicacion {
       const { lat, lng } = Math.abs(tocado.lng) <= 180 ? tocado : tocado.wrap();
       this.marcar.emit({ latitud: lat, longitud: lng });
     });
-    this.dibujar(this.punto());
   }
 
   private dibujar(punto: Punto | null): void {
@@ -85,6 +97,10 @@ export class MapaUbicacion {
         fillOpacity: 0.9,
         className: 'punto',
       }).addTo(this.mapa);
+    }
+    // P11 de HU19: en solo lectura, el mapa muestra el escenario de cerca. Al marcar (HU5) no se mueve
+    if (this.soloLectura()) {
+      this.mapa.setView(posicion, environment.mapas.acercamientoEscenario);
     }
   }
 }

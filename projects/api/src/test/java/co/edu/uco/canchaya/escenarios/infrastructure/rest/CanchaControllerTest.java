@@ -30,13 +30,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import co.edu.uco.canchaya.escenarios.application.port.in.CambiarEstadoCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ConsultarNombreCanchaDisponible;
 import co.edu.uco.canchaya.escenarios.application.port.in.ListarCanchasEscenario;
-import co.edu.uco.canchaya.escenarios.application.port.in.ListarTiposCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ModificarCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.RegistrarCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.RegistrarCancha.DatosRegistroCancha;
 import co.edu.uco.canchaya.escenarios.domain.Cancha;
 import co.edu.uco.canchaya.escenarios.domain.EstadoCancha;
-import co.edu.uco.canchaya.escenarios.domain.TipoCancha;
 import co.edu.uco.canchaya.identidad.domain.Rol;
 import co.edu.uco.canchaya.identidad.domain.Solicitante;
 import co.edu.uco.canchaya.identidad.infrastructure.security.SeguridadParaPruebas;
@@ -72,9 +70,6 @@ class CanchaControllerTest {
 
 	@MockitoBean
 	private ListarCanchasEscenario listarCanchas;
-
-	@MockitoBean
-	private ListarTiposCancha listarTipos;
 
 	private static MockHttpServletRequestBuilder conToken(MockHttpServletRequestBuilder peticion) {
 		return peticion.with(jwt().jwt(token -> token.subject(USUARIO.toString())
@@ -224,19 +219,6 @@ class CanchaControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[0].codigo").value("ERR-GEN-01"));
 		verifyNoInteractions(consultarNombreDisponible);
-	}
-
-	@Test
-	void ca10ListaLosTiposDeCancha() throws Exception {
-		when(listarTipos.ejecutar()).thenReturn(List.of(TipoCancha.reconstruir(F5, "F5", "Fútbol 5", 10)));
-
-		mvc.perform(conToken(get("/api/tipos-cancha")))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].id").value(F5.toString()))
-				.andExpect(jsonPath("$[0].codigo").value("F5"))
-				.andExpect(jsonPath("$[0].nombre").value("Fútbol 5"))
-				.andExpect(jsonPath("$[0].capacidadJugadores").value(10));
 	}
 
 }

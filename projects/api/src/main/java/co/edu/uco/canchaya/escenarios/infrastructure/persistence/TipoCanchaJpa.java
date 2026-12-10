@@ -9,4 +9,7 @@ interface TipoCanchaJpa extends JpaRepository<TipoCanchaEntidad, UUID> {
 
 	List<TipoCanchaEntidad> findAllByOrderByCodigoAsc();
 
+	// HU15, política 2
+	boolean existsByCodigo(String codigo);
+
 }

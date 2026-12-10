@@ -1,0 +1,94 @@
+<section class="tipos-cancha">
+  <h1>Tipos de cancha</h1>
+  <p class="apoyo">Modalidades de fútbol con las que los administradores clasifican sus canchas.</p>
+
+  <div class="contenido">
+    <!-- CA1: el catálogo que se actualiza después de registrar. La columna «Canchas» y los botones son de HU14, HU16 y HU17 (P1) -->
+    <section class="tarjeta lista" aria-labelledby="titulo-catalogo">
+      <h2 id="titulo-catalogo">Catálogo</h2>
+
+      @if (errorLista(); as error) {
+        <p class="aviso" role="alert">{{ error }}</p>
+      } @else {
+        <!-- En el celular la tabla se desplaza a lo ancho, como en el prototipo -->
+        <div class="tabla">
+          <table mat-table [dataSource]="tipos()">
+            <ng-container matColumnDef="codigo">
+              <th mat-header-cell *matHeaderCellDef>Código</th>
+              <td mat-cell *matCellDef="let tipo" class="codigo">{{ tipo.codigo }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="nombre">
+              <th mat-header-cell *matHeaderCellDef>Nombre</th>
+              <td mat-cell *matCellDef="let tipo">{{ tipo.nombre }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="capacidadJugadores">
+              <th mat-header-cell *matHeaderCellDef>Capacidad</th>
+              <td mat-cell *matCellDef="let tipo">{{ tipo.capacidadJugadores }} jugadores</td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+            <tr mat-row *matRowDef="let tipo; columns: columnas"></tr>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- CA1 a CA8: formulario «Nuevo tipo de cancha» -->
+    <form
+      class="tarjeta nuevo-tipo"
+      [formGroup]="formulario"
+      (ngSubmit)="registrar()"
+      aria-labelledby="titulo-nuevo-tipo"
+      novalidate
+    >
+      <h2 id="titulo-nuevo-tipo">Nuevo tipo de cancha</h2>
+
+      <mat-form-field>
+        <mat-label>Código</mat-label>
+        <input
+          matInput
+          formControlName="codigo"
+          placeholder="F8"
+          autocapitalize="characters"
+          [errorStateMatcher]="soloTocados"
+          (input)="codigoEnMayusculas()"
+          (blur)="verificarCodigo()"
+        />
+        <mat-hint>{{ mensajes.formatoEsperado('codigo') }}</mat-hint>
+        <mat-error>{{ mensajeError('codigo') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Nombre</mat-label>
+        <input matInput formControlName="nombre" placeholder="Fútbol 8" [errorStateMatcher]="soloTocados" />
+        <mat-error>{{ mensajeError('nombre') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Capacidad de jugadores</mat-label>
+        <input
+          matInput
+          formControlName="capacidadJugadores"
+          inputmode="numeric"
+          placeholder="16"
+          [errorStateMatcher]="soloTocados"
+        />
+        <mat-hint>Entre {{ capacidadMinima }} y {{ capacidadMaxima }}.</mat-hint>
+        <mat-error>{{ mensajeError('capacidadJugadores') }}</mat-error>
+      </mat-form-field>
+
+      @if (aviso(); as aviso) {
+        <p class="aviso" role="alert">{{ aviso }}</p>
+      }
+      @if (exito(); as exito) {
+        <p class="exito" role="status">{{ exito }}</p>
+      }
+
+      <button mat-flat-button type="submit" [disabled]="enviando()">
+        <span aria-hidden="true">+</span> Registrar tipo
+      </button>
+    </form>
+  </div>
+</section>

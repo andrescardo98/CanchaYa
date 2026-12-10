@@ -244,6 +244,8 @@ describe('BusquedaCanchas', () => {
     await harness.fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/escenarios/e1');
+    // La ficha de HU19 pide el perfil al llegar: aquí solo importa que se haya llegado a ella
+    backend.expectOne(`${environment.apiUrl}/escenarios/e1/perfil`);
   });
 
   it('AG-20: la calificación solo se muestra si llega, con un decimal', async () => {

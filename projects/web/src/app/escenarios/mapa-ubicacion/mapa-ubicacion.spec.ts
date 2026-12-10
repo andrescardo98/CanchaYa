@@ -92,3 +92,46 @@ describe('MapaUbicacion', () => {
     expect(marcador()).toBeUndefined();
   });
 });
+
+// HU19 (P11): la ficha del escenario usa el mapa solo para mostrar dónde queda
+@Component({
+  imports: [MapaUbicacion],
+  template: `<app-mapa-ubicacion [punto]="punto" [soloLectura]="true" (marcar)="marcados.push($event)" />`,
+})
+class Ficha {
+  readonly punto: Punto = { latitud: 6.155123, longitud: -75.374456 };
+  readonly marcados: Punto[] = [];
+}
+
+describe('MapaUbicacion de solo lectura', () => {
+  let fixture: ComponentFixture<Ficha>;
+  let mapa: L.Map;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(Ficha);
+    await fixture.whenStable();
+    mapa = (fixture.debugElement.children[0].componentInstance as MapaUbicacion)['mapa']!;
+  });
+
+  it('CA1 (HU19): se centra en el punto del escenario, con el acercamiento de la configuración, y lo marca', () => {
+    expect(mapa.getCenter().lat).toBeCloseTo(6.155123);
+    expect(mapa.getCenter().lng).toBeCloseTo(-75.374456);
+    expect(mapa.getZoom()).toBe(environment.mapas.acercamientoEscenario);
+
+    let puntos = 0;
+    mapa.eachLayer((capa) => {
+      if (capa instanceof L.CircleMarker) {
+        puntos++;
+        expect(capa.getLatLng()).toEqual(L.latLng(6.155123, -75.374456));
+      }
+    });
+    expect(puntos).toBe(1);
+  });
+
+  it('CA1 (HU19): tocar el mapa no entrega ningún punto', async () => {
+    mapa.fire('click', { latlng: L.latLng(6.17, -75.33) });
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.marcados).toEqual([]);
+  });
+});

@@ -24,9 +24,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./escenarios/busqueda-canchas/busqueda-canchas').then((m) => m.BusquedaCanchas),
   },
-  // CA8 de HU18 (P-P3): el perfil del escenario es público. PaginaPendiente hasta la pantalla de HU19,
-  // que crea la misma ruta con el mismo parámetro
-  { path: 'escenarios/:escenarioId', component: PaginaPendiente },
+  // HU19 (P7): «Ver disponibilidad» lleva aquí. Pública (AG-11); HU20 reemplaza la página pendiente
+  { path: 'canchas/:canchaId/disponibilidad', component: PaginaPendiente },
+  {
+    // HU19: la ficha del escenario no exige sesión (CA6, AG-11). «Ver escenario» de HU18 lleva aquí (CA8)
+    path: 'escenarios/:escenarioId',
+    loadComponent: () =>
+      import('./escenarios/perfil-escenario/perfil-escenario').then((m) => m.PerfilEscenario),
+  },
   // HU5 (P1): mientras no haya una HU para la lista de escenarios, /mis-escenarios lleva al registro.
   // El guard va en la ruta padre porque una ruta con redirectTo no admite canActivate; también
   // protege a las demás hijas (P1 de HU6)
@@ -67,6 +72,10 @@ export const routes: Routes = [
           import('./escenarios/administracion-escenarios/administracion-escenarios').then(
             (m) => m.AdministracionEscenarios,
           ),
+      },
+      {
+        path: 'tipos-cancha', // HU15 (P1 y P6): por ahora solo por la dirección; el menú es de HU4
+        loadComponent: () => import('./escenarios/tipos-cancha/tipos-cancha').then((m) => m.TiposCancha),
       },
     ],
   },
