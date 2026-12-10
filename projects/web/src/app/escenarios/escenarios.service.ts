@@ -59,9 +59,40 @@ interface RespuestaCambioEstado extends ResultadoCambioEstado {
   id: string;
 }
 
+/** RespuestaCanchaPerfil: una cancha publicable de la ficha (CA1). El id lleva a su disponibilidad (CA5). */
+export interface CanchaPerfil {
+  id: string;
+  nombre: string;
+  tipoCancha: string;
+  precioHora: number;
+}
+
 /**
- * Escenarios contra EscenarioController: el registro del administrador de cancha (HU5) y la
- * administración del administrador del sistema (HU13). No valida nada, tampoco las
+ * RespuestaPerfilEscenario: la ficha pública del escenario (HU19). Sin administrador, celular personal
+ * ni estado. Sin calificaciones, calificacionPromedio es null y codigo y mensaje traen INF-RSE-01 (CA2);
+ * sin fotos, fotos es [] (CA3).
+ */
+export interface PerfilEscenario {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  direccion: string;
+  ciudad: string;
+  departamento: string;
+  latitud: number;
+  longitud: number;
+  telefonoContacto: string;
+  correoContacto: string | null;
+  fotos: string[];
+  canchas: CanchaPerfil[];
+  calificacionPromedio: number | null;
+  codigo: string | null;
+  mensaje: string | null;
+}
+
+/**
+ * Escenarios contra EscenarioController: el registro del administrador de cancha (HU5), la
+ * administración del administrador del sistema (HU13) y la ficha pública (HU19). No valida nada, tampoco las
  * fotos (P4 de HU5): las reglas las decide el backend (RT-01) y sus errores llegan tal como los responde.
  */
 @Injectable({ providedIn: 'root' })
@@ -104,6 +135,14 @@ export class EscenariosService {
     return this.http
       .get<EncabezadoEscenario>(`${this.url}/${encodeURIComponent(id)}`)
       .pipe(map(({ id, nombre, estado }) => ({ id, nombre, estado })));
+  }
+
+  /**
+   * CA1 de HU19. Es público: sin sesión, el interceptor no agrega el token (CA6). Qué canchas salen, el
+   * promedio y si el escenario está activo los decide el backend (RT-01); ERR-ESC-06 llega como error (CA4).
+   */
+  consultarPerfil(id: string): Observable<PerfilEscenario> {
+    return this.http.get<PerfilEscenario>(`${this.url}/${encodeURIComponent(id)}/perfil`);
   }
 
   /**

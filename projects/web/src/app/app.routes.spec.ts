@@ -1,6 +1,8 @@
 import { routes } from './app.routes';
+import { PaginaPendiente } from './core/pagina-pendiente';
 import { sesionGuard } from './core/sesion.guard';
 import { AdministracionEscenarios } from './escenarios/administracion-escenarios/administracion-escenarios';
+import { PerfilEscenario } from './escenarios/perfil-escenario/perfil-escenario';
 import { PAGINA_INICIO } from './identidad/pagina-inicio';
 
 function ruta(url: string) {
@@ -55,5 +57,18 @@ describe('rutas', () => {
       expect(ruta(url), url).toBeDefined();
       expect(ruta(url)?.canActivate, url).toBeUndefined();
     }
+  });
+
+  it('CA6 de HU19: /escenarios/:escenarioId no exige sesión y carga el perfil del escenario', async () => {
+    const perfil = ruta('/escenarios/:escenarioId');
+    expect(perfil).toBeDefined();
+    expect(perfil?.canActivate).toBeUndefined();
+    expect(await perfil?.loadComponent?.()).toBe(PerfilEscenario);
+  });
+
+  it('CA5 de HU19 (P7): /canchas/:canchaId/disponibilidad existe sin sesión hasta la pantalla de HU20', () => {
+    const disponibilidad = ruta('/canchas/:canchaId/disponibilidad');
+    expect(disponibilidad?.component).toBe(PaginaPendiente);
+    expect(disponibilidad?.canActivate).toBeUndefined();
   });
 });

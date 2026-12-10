@@ -23,5 +23,7 @@ export const environment = {
      * se vean Medellín, Rionegro y Marinilla, donde se hace la validación (D16).
      */
     centro: { latitud: 6.2, longitud: -75.48, acercamiento: 10 },
+    /** Acercamiento del mapa de solo lectura de la ficha del escenario (P11 de HU19): se ven las calles cercanas. */
+    acercamientoEscenario: 16,
   },
 };
