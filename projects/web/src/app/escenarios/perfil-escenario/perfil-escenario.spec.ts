@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeEsCo from '@angular/common/locales/es-CO';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { MensajesService } from '../../core/mensajes.service';
@@ -14,6 +14,8 @@ import { PerfilEscenario } from './perfil-escenario';
 
 const ESCENARIO_ID = '6f1c2a34-0000-4000-8000-000000000002';
 const URL_PERFIL = `${environment.apiUrl}/escenarios/${ESCENARIO_ID}/perfil`;
+// CurrencyPipe con es-CO separa el símbolo del número con un espacio fijo
+const ESPACIO_FIJO = String.fromCharCode(0xa0);
 
 const PERFIL: DatosPerfil = {
   id: ESCENARIO_ID,
@@ -48,6 +50,7 @@ describe('PerfilEscenario', () => {
         provideRouter([
           { path: 'escenarios/:escenarioId', component: PerfilEscenario },
           { path: 'canchas', children: [] },
+          { path: 'canchas/:canchaId/disponibilidad', children: [] },
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -187,6 +190,55 @@ describe('PerfilEscenario', () => {
 
     expect(texto('.aviso')).toBe(mensajes.texto('ERR-GEN-07'));
     sinFicha();
+  });
+
+  describe('canchas', () => {
+    const CANCHAS: DatosPerfil['canchas'] = [
+      { id: 'c1', nombre: 'Cancha 1', tipoCancha: 'Fútbol 5', precioHora: 80000 },
+      { id: 'c3', nombre: 'Cancha 3', tipoCancha: 'Fútbol 7', precioHora: 120000 },
+    ];
+
+    function tarjetas(): HTMLElement[] {
+      return Array.from(pagina.querySelectorAll<HTMLElement>('.cancha'));
+    }
+
+    function textoDe(elemento: Element, selector: string): string {
+      return elemento.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    }
+
+    it('CA1: muestra las canchas con su tipo y su precio por hora', async () => {
+      await cargar({ ...PERFIL, canchas: CANCHAS });
+
+      // En el orden en que llegan: el backend ya las ordena por nombre
+      expect(tarjetas().map((t) => textoDe(t, '.cancha__nombre'))).toEqual(['Cancha 1', 'Cancha 3']);
+      expect(tarjetas().map((t) => textoDe(t, '.cancha__tipo'))).toEqual(['Fútbol 5', 'Fútbol 7']);
+      // CurrencyPipe con es-CO, como en HU6
+      expect(tarjetas().map((t) => textoDe(t, '.cancha__precio strong').replaceAll(ESPACIO_FIJO, ' '))).toEqual([
+        '$ 80.000',
+        '$ 120.000',
+      ]);
+      expect(tarjetas().map((t) => textoDe(t, '.cancha__unidad'))).toEqual(['/ hora', '/ hora']);
+    });
+
+    it('CA5: Ver disponibilidad lleva a la disponibilidad de esa cancha', async () => {
+      await cargar({ ...PERFIL, canchas: CANCHAS });
+
+      const enlace = tarjetas()[1].querySelector<HTMLAnchorElement>('a.cancha__disponibilidad')!;
+      expect(enlace.textContent?.trim()).toBe('Ver disponibilidad');
+      expect(enlace.getAttribute('href')).toBe('/canchas/c3/disponibilidad');
+
+      enlace.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/canchas/c3/disponibilidad');
+    });
+
+    it('P9: sin canchas para mostrar, la sección no aparece', async () => {
+      await cargar({ ...PERFIL, canchas: [] });
+
+      expect(pagina.querySelector('.canchas')).toBeNull();
+      // El resto de la ficha sí se muestra
+      expect(texto('h1')).toBe('Sintéticas San Antonio');
+    });
   });
 
   it('mientras llega la respuesta no muestra la ficha ni un error', () => {

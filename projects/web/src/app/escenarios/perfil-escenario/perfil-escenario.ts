@@ -1,6 +1,7 @@
-import { DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../core/errores-formulario';
 import { MensajesService } from '../../core/mensajes.service';
@@ -18,7 +19,7 @@ export const IMAGEN_POR_DEFECTO = '/escenario-por-defecto.svg';
  */
 @Component({
   selector: 'app-perfil-escenario',
-  imports: [RouterLink, DecimalPipe, MapaUbicacion],
+  imports: [RouterLink, DecimalPipe, CurrencyPipe, MatButtonModule, MapaUbicacion],
   templateUrl: './perfil-escenario.html',
   styleUrl: './perfil-escenario.scss',
 })

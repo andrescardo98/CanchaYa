@@ -67,6 +67,36 @@
             <p>{{ perfil.descripcion }}</p>
           </section>
         }
+
+        <!-- CA1: las canchas que el backend publica, en el orden en que llegan. Sin canchas, no va (P9) -->
+        @if (perfil.canchas.length) {
+          <section class="canchas" aria-labelledby="titulo-canchas">
+            <h2 id="titulo-canchas">Canchas</h2>
+            <ul>
+              @for (cancha of perfil.canchas; track cancha.id) {
+                <li class="tarjeta cancha">
+                  <div class="cancha__datos">
+                    <span class="cancha__nombre">{{ cancha.nombre }}</span>
+                    <span class="cancha__tipo">{{ cancha.tipoCancha }}</span>
+                  </div>
+                  <div class="cancha__acciones">
+                    <span class="cancha__precio">
+                      <strong>{{ cancha.precioHora | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+                      <span class="cancha__unidad">/ hora</span>
+                    </span>
+                    <!-- CA5 (P7): la disponibilidad de esa cancha (HU20) -->
+                    <a
+                      matButton="filled"
+                      class="cancha__disponibilidad"
+                      [routerLink]="['/canchas', cancha.id, 'disponibilidad']"
+                      >Ver disponibilidad</a
+                    >
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
       </div>
 
       <aside class="lateral">

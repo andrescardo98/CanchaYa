@@ -151,6 +151,7 @@ Las filas Dominio, Caso de uso, REST y Punta a punta ya existen; las de Pantalla
 | CA1 | Con una sola foto no hay miniaturas | `perfil-escenario.spec.ts` · `it('CA1: con una sola foto no hay miniaturas')` | Pantalla |
 | CA1 | Al tocar una miniatura, pasa a ser la foto grande | `perfil-escenario.spec.ts` · `it('CA1: la miniatura elegida pasa a ser la foto grande')` | Pantalla |
 | CA1 | Cada cancha con su nombre, tipo y precio por hora, en el orden en que llegan | `perfil-escenario.spec.ts` · `it('CA1: muestra las canchas con su tipo y su precio por hora')` | Pantalla |
+| CA1 | Sin canchas para mostrar, la sección «Canchas» no aparece y el resto de la ficha sí (P9) | `perfil-escenario.spec.ts` · `it('P9: …')` | Pantalla |
 | CA1 | Con `soloLectura`, el mapa se centra en el punto y un clic no entrega nada; sin ella, sigue como en HU5 | `mapa-ubicacion.spec.ts` · `it('CA1 (HU19): …')` | Pantalla |
 | CA2 | Sin calificación: no hay estrella ni número, y se muestra el `mensaje` que llega (INF-RSE-01) | `perfil-escenario.spec.ts` · `it('CA2: sin reseñas muestra INF-RSE-01 y ninguna calificación')` | Pantalla |
 | CA3 | Con `fotos: []`, se muestra la imagen por defecto y no hay miniaturas | `perfil-escenario.spec.ts` · `it('CA3: sin fotos muestra la imagen por defecto')` | Pantalla |
