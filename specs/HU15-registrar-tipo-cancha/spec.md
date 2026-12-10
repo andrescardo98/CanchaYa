@@ -1,6 +1,6 @@
 # HU15 · Registrar un tipo de cancha
 
-**Estado:** Aprobada (9-dic-2026) · **HU:** [HU15](../../docs/historias/HU15.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** backend y pantalla
+**Estado:** Implementada (9-dic-2026) · **HU:** [HU15](../../docs/historias/HU15.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** backend y pantalla
 
 ## Fuentes
 
@@ -115,7 +115,7 @@ Sin migraciones: la tabla `tipo_cancha` de la V1 ya tiene la restricción única
 | CA4 | 422 `ERR-TCA-02` por HTTP | `ca4CodigoRepetido_422_ERR_TCA_02` | Punta a punta |
 | CA5 | Capacidad 1 y 23: ERR-TCA-03; 2 y 22 sí se pueden | `ca5CapacidadFueraDeRango_ERR_TCA_03` y `ca5CapacidadEnLosLimites_seRegistra` | Dominio |
 | CA5 | El rango sale de la configuración (otro mínimo y máximo cambian el resultado) | `ca5RangoSaleDeLaConfiguracion` | Caso de uso |
-| CA5 | 422 `ERR-TCA-03` por HTTP | `ca5Capacidad23_422_ERR_TCA_03` | REST |
+| CA5 | 422 `ERR-TCA-03` por HTTP | `ca5Capacidad23_422_ERR_TCA_03` | Punta a punta |
 | CA6 | Datos correctos al perder el foco: no se muestra ningún error | `it('CA6: …')` | Pantalla |
 | CA7 | Al perder el foco: ERR-GEN-01, 02 y 03 en código; ERR-GEN-01 y 03 en nombre; ERR-GEN-01, 02 y ERR-TCA-03 en capacidad | `it('CA7: …')` (uno por campo) | Pantalla |
 | CA8 | `codigo-disponible`: libre → `disponible: true`; ocupado (también en minúsculas) → `false` con ERR-TCA-02 | `ca8CodigoDisponible_libreYOcupado` | Caso de uso + REST |
