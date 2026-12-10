@@ -29,7 +29,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import co.edu.uco.canchaya.escenarios.application.port.in.CambiarEstadoCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ConsultarNombreCanchaDisponible;
 import co.edu.uco.canchaya.escenarios.application.port.in.ListarCanchasEscenario;
-import co.edu.uco.canchaya.escenarios.application.port.in.ListarTiposCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ModificarCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ModificarCancha.DatosModificacionCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.RegistrarCancha;
@@ -69,9 +68,6 @@ class ModificarCanchaControllerTest {
 
 	@MockitoBean
 	private ListarCanchasEscenario listarCanchas;
-
-	@MockitoBean
-	private ListarTiposCancha listarTipos;
 
 	private static MockHttpServletRequestBuilder modificar(Object id, String cuerpo) {
 		return put("/api/canchas/{id}", id).contentType(MediaType.APPLICATION_JSON).content(cuerpo)
