@@ -20,6 +20,13 @@ export const routes: Routes = [
     canActivate: [sesionGuard],
   },
   { path: 'canchas', component: PaginaPendiente }, // HU18: buscar canchas no exige sesión
+  // HU19 (P7): «Ver disponibilidad» lleva aquí. Pública (AG-11); HU20 reemplaza la página pendiente
+  { path: 'canchas/:canchaId/disponibilidad', component: PaginaPendiente },
+  {
+    path: 'escenarios/:escenarioId', // HU19: la ficha del escenario no exige sesión (CA6, AG-11)
+    loadComponent: () =>
+      import('./escenarios/perfil-escenario/perfil-escenario').then((m) => m.PerfilEscenario),
+  },
   // HU5 (P1): mientras no haya una HU para la lista de escenarios, /mis-escenarios lleva al registro.
   // El guard va en la ruta padre porque una ruta con redirectTo no admite canActivate; también
   // protege a las demás hijas (P1 de HU6)

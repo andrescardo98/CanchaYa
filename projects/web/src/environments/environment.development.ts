@@ -11,5 +11,7 @@ export const environment = {
     credito:
       '&copy; <a href="https://www.openstreetmap.org/copyright">Colaboradores de OpenStreetMap</a>',
     centro: { latitud: 6.2, longitud: -75.48, acercamiento: 10 },
+    /** Acercamiento del mapa de solo lectura de la ficha del escenario (P11 de HU19): se ven las calles cercanas. */
+    acercamientoEscenario: 16,
   },
 };

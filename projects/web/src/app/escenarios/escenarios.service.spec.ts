@@ -7,10 +7,11 @@ import {
   DatosRegistroEscenario,
   EscenarioAdministracion,
   EscenariosService,
+  PerfilEscenario,
 } from './escenarios.service';
 
-// El backend es EscenarioController (POST /api/escenarios, multipart, de HU5, y GET /api/escenarios/{id},
-// de HU8); aquí lo reemplaza HttpTestingController
+// El backend es EscenarioController (POST /api/escenarios, multipart, de HU5, GET /api/escenarios/{id},
+// de HU8, y GET /api/escenarios/{id}/perfil, de HU19); aquí lo reemplaza HttpTestingController
 describe('EscenariosService', () => {
   let escenarios: EscenariosService;
   let backend: HttpTestingController;
@@ -137,6 +138,48 @@ describe('EscenariosService', () => {
     });
 
     expect(await respuesta).toEqual({ id, nombre: 'Sintéticas San Antonio', estado: 'ACTIVO' });
+  });
+
+  // HU19: GET /api/escenarios/{id}/perfil de EscenarioController, público (AG-11)
+  describe('perfil (HU19)', () => {
+    const id = '6f1c2a34-0000-4000-8000-000000000002';
+    const perfil: PerfilEscenario = {
+      id,
+      nombre: 'Sintéticas San Antonio',
+      descripcion: null,
+      direccion: 'Calle 49 # 52-30',
+      ciudad: 'Rionegro',
+      departamento: 'Antioquia',
+      latitud: 6.155123,
+      longitud: -75.374456,
+      telefonoContacto: '+576045312200',
+      correoContacto: null,
+      fotos: [],
+      canchas: [{ id: 'c1', nombre: 'Cancha 1', tipoCancha: 'Fútbol 5', precioHora: 80000 }],
+      calificacionPromedio: null,
+      codigo: 'INF-RSE-01',
+      mensaje: 'Este escenario aún no tiene reseñas.',
+    };
+
+    it('CA1: consultarPerfil hace GET /escenarios/{id}/perfil y devuelve la respuesta tal como llega', async () => {
+      const respuesta = firstValueFrom(escenarios.consultarPerfil(id));
+
+      const peticion = backend.expectOne(`${environment.apiUrl}/escenarios/${id}/perfil`);
+      expect(peticion.request.method).toBe('GET');
+      peticion.flush(perfil);
+
+      expect(await respuesta).toEqual(perfil);
+    });
+
+    it('CA4: deja pasar ERR-ESC-06 para que la pantalla lo muestre', async () => {
+      const respuesta = firstValueFrom(escenarios.consultarPerfil(id));
+      backend.expectOne(`${environment.apiUrl}/escenarios/${id}/perfil`).flush(
+        { errores: [{ codigo: 'ERR-ESC-06', mensaje: 'El escenario no existe o no está disponible.' }] },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      await expect(respuesta).rejects.toMatchObject({ status: 404 });
+    });
   });
 
   // HU13: GET /api/escenarios?estado= y PATCH /api/escenarios/{id}/estado de EscenarioController

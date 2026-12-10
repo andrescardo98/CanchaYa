@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <!-- HU19, CA3 (P10): imagen por defecto de un escenario sin fotos. Verde de CanchaYa (#03A14A), sin texto -->
+  <rect width="640" height="360" fill="#e6f4ec"/>
+  <g fill="none" stroke="#03a14a" stroke-width="6" stroke-linejoin="round" opacity="0.55">
+    <rect x="140" y="80" width="360" height="200" rx="6"/>
+    <line x1="320" y1="80" x2="320" y2="280"/>
+    <circle cx="320" cy="180" r="38"/>
+    <rect x="140" y="132" width="52" height="96"/>
+    <rect x="448" y="132" width="52" height="96"/>
+  </g>
+  <circle cx="320" cy="180" r="6" fill="#03a14a" opacity="0.55"/>
+</svg>

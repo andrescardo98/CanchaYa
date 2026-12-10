@@ -53,6 +53,9 @@ html {
   --canchaya-advertencia: #fcefc7;
   --canchaya-on-advertencia: #5c4300;
 
+  // Estrella de la calificación promedio (HU19), con el amarillo del prototipo
+  --canchaya-calificacion: #f5b301;
+
   // Botón relleno: verde, esquinas de 10 px y 42 px de alto
   @include mat.button-overrides(
     (
