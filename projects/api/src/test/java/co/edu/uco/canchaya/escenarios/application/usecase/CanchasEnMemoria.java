@@ -21,7 +21,7 @@ import co.edu.uco.canchaya.escenarios.domain.EstadoCancha;
 import co.edu.uco.canchaya.escenarios.domain.EstadoEscenario;
 import co.edu.uco.canchaya.escenarios.domain.TipoCancha;
 
-/** Repositorios falsos que comparten las pruebas de los casos de uso de canchas (HU6, HU9, HU10 y HU20). */
+/** Repositorios falsos que comparten las pruebas de los casos de uso de canchas (HU6, HU9, HU10 y HU20) y de tipos de cancha (HU15). */
 final class CanchasEnMemoria {
 
 	final Map<UUID, Escenario> escenarios = new HashMap<>();
@@ -209,6 +209,17 @@ final class CanchasEnMemoria {
 			@Override
 			public List<TipoCancha> listar() {
 				return tipos.stream().sorted(Comparator.comparing(TipoCancha::getCodigo)).toList();
+			}
+
+			// HU15: como la restricción única de la base, distingue mayúsculas
+			@Override
+			public boolean existeCodigo(String codigo) {
+				return tipos.stream().anyMatch(t -> t.getCodigo().equals(codigo));
+			}
+
+			@Override
+			public void guardar(TipoCancha tipo) {
+				tipos.add(tipo);
 			}
 		};
 	}

@@ -29,4 +29,14 @@ class RepositorioTiposCanchaJpa implements RepositorioTiposCancha {
 		return jpa.findAllByOrderByCodigoAsc().stream().map(TipoCanchaEntidad::aDominio).toList();
 	}
 
+	@Override
+	public boolean existeCodigo(String codigo) {
+		throw new UnsupportedOperationException("HU15: pendiente hasta la tarea T3");
+	}
+
+	@Override
+	public void guardar(TipoCancha tipo) {
+		throw new UnsupportedOperationException("HU15: pendiente hasta la tarea T3");
+	}
+
 }
