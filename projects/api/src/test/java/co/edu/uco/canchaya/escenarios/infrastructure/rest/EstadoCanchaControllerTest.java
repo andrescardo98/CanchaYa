@@ -26,7 +26,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import co.edu.uco.canchaya.escenarios.application.port.in.CambiarEstadoCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ConsultarNombreCanchaDisponible;
 import co.edu.uco.canchaya.escenarios.application.port.in.ListarCanchasEscenario;
-import co.edu.uco.canchaya.escenarios.application.port.in.ListarTiposCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ModificarCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.RegistrarCancha;
 import co.edu.uco.canchaya.escenarios.domain.Cancha;
@@ -65,9 +64,6 @@ class EstadoCanchaControllerTest {
 
 	@MockitoBean
 	private ListarCanchasEscenario listarCanchas;
-
-	@MockitoBean
-	private ListarTiposCancha listarTipos;
 
 	private static MockHttpServletRequestBuilder sinToken(Object id, String cuerpo) {
 		return patch("/api/canchas/{id}/estado", id).contentType(MediaType.APPLICATION_JSON).content(cuerpo);

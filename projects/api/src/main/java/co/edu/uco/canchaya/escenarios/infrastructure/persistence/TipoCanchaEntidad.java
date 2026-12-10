@@ -8,7 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-// Solo lectura en el Release 1: los datos los carga la V2
+// La V2 carga F5, F7 y F11; HU15 registra otros
 @Entity
 @Table(name = "tipo_cancha")
 class TipoCanchaEntidad {
@@ -27,6 +27,16 @@ class TipoCanchaEntidad {
 	private short capacidadJugadores;
 
 	protected TipoCanchaEntidad() {
+	}
+
+	static TipoCanchaEntidad desde(TipoCancha tipo) {
+		TipoCanchaEntidad entidad = new TipoCanchaEntidad();
+		entidad.id = tipo.getId();
+		entidad.codigo = tipo.getCodigo();
+		entidad.nombre = tipo.getNombre();
+		// Cabe en SMALLINT: el dominio ya revisó el rango de PAR-TCA-01
+		entidad.capacidadJugadores = (short) tipo.getCapacidadJugadores();
+		return entidad;
 	}
 
 	TipoCancha aDominio() {

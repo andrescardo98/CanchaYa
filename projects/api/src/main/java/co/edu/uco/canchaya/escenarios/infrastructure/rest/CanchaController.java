@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import co.edu.uco.canchaya.escenarios.application.port.in.CambiarEstadoCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ConsultarNombreCanchaDisponible;
 import co.edu.uco.canchaya.escenarios.application.port.in.ListarCanchasEscenario;
-import co.edu.uco.canchaya.escenarios.application.port.in.ListarTiposCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.ModificarCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.RegistrarCancha;
 import co.edu.uco.canchaya.escenarios.domain.Cancha;
@@ -33,18 +32,16 @@ class CanchaController {
 	private final CambiarEstadoCancha cambiarEstado;
 	private final ConsultarNombreCanchaDisponible consultarNombreDisponible;
 	private final ListarCanchasEscenario listarCanchas;
-	private final ListarTiposCancha listarTipos;
 	private final CatalogoMensajes catalogo;
 
 	CanchaController(RegistrarCancha registrarCancha, ModificarCancha modificarCancha,
 			CambiarEstadoCancha cambiarEstado, ConsultarNombreCanchaDisponible consultarNombreDisponible, ListarCanchasEscenario listarCanchas,
-			ListarTiposCancha listarTipos, CatalogoMensajes catalogo) {
+			CatalogoMensajes catalogo) {
 		this.registrarCancha = registrarCancha;
 		this.modificarCancha = modificarCancha;
 		this.cambiarEstado = cambiarEstado;
 		this.consultarNombreDisponible = consultarNombreDisponible;
 		this.listarCanchas = listarCanchas;
-		this.listarTipos = listarTipos;
 		this.catalogo = catalogo;
 	}
 
@@ -90,12 +87,6 @@ class CanchaController {
 		}
 		String nombre = solicitud.nombre().strip();
 		return new NombreCanchaDisponible.Respuesta(false, "ERR-CAN-03", catalogo.texto("ERR-CAN-03", List.of(nombre)));
-	}
-
-	// HU6, CA10: solo lectura, sin opciones para crear ni editar
-	@GetMapping("/api/tipos-cancha")
-	List<RespuestaTipoCancha> tiposCancha() {
-		return listarTipos.ejecutar().stream().map(RespuestaTipoCancha::de).toList();
 	}
 
 }

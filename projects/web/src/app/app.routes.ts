@@ -68,6 +68,10 @@ export const routes: Routes = [
             (m) => m.AdministracionEscenarios,
           ),
       },
+      {
+        path: 'tipos-cancha', // HU15 (P1 y P6): por ahora solo por la dirección; el menú es de HU4
+        loadComponent: () => import('./escenarios/tipos-cancha/tipos-cancha').then((m) => m.TiposCancha),
+      },
     ],
   },
 ];
