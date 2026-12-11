@@ -94,6 +94,7 @@ Ninguna por ahora.
 | HU13 | [HU13-activar-inactivar-escenario](HU13-activar-inactivar-escenario/spec.md) (solo el arreglo de concurrencia) | Implementada |
 | HU13 | [HU13-administracion-escenarios](HU13-administracion-escenarios/spec.md) (solo la pantalla) | Implementada (backend) · Implementada (pantalla), salvo INF-ESC-04 |
 | HU15 | [HU15-registrar-tipo-cancha](HU15-registrar-tipo-cancha/spec.md) | Implementada |
+| HU16 | [HU16-modificar-tipo-cancha](HU16-modificar-tipo-cancha/spec.md) | Aprobada |
 | HU18 | [HU18-buscar-canchas](HU18-buscar-canchas/spec.md) | Implementada (backend) · Implementada (pantalla) |
 | HU19 | [HU19-perfil-escenario](HU19-perfil-escenario/spec.md) | Implementada (backend) · Implementada (pantalla) |
 | HU20 | [HU20-consultar-disponibilidad](HU20-consultar-disponibilidad/spec.md) | Implementada |
