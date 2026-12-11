@@ -1,6 +1,7 @@
 package co.edu.uco.canchaya.escenarios.infrastructure.persistence;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.hibernate.exception.ConstraintViolationException;
@@ -52,6 +53,22 @@ class RepositorioTiposCanchaJpa implements RepositorioTiposCancha {
 			}
 			throw e;
 		}
+	}
+
+	// HU16: se implementan en la tarea de persistencia (T3), con su prueba primero
+	@Override
+	public Optional<TipoCancha> buscarPorId(UUID id) {
+		throw new UnsupportedOperationException("HU16, T3");
+	}
+
+	@Override
+	public boolean existeCodigoEnOtroTipo(String codigo, UUID tipoCanchaId) {
+		throw new UnsupportedOperationException("HU16, T3");
+	}
+
+	@Override
+	public void actualizar(TipoCancha tipo) {
+		throw new UnsupportedOperationException("HU16, T3");
 	}
 
 	private static String nombreRestriccion(Throwable error) {
