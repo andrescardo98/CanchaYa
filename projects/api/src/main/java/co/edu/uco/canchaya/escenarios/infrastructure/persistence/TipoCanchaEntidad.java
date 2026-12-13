@@ -8,7 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-// La V2 carga F5, F7 y F11; HU15 registra otros
+// La V2 carga F5, F7 y F11; HU15 registra otros y HU16 los modifica
 @Entity
 @Table(name = "tipo_cancha")
 class TipoCanchaEntidad {
@@ -32,11 +32,16 @@ class TipoCanchaEntidad {
 	static TipoCanchaEntidad desde(TipoCancha tipo) {
 		TipoCanchaEntidad entidad = new TipoCanchaEntidad();
 		entidad.id = tipo.getId();
-		entidad.codigo = tipo.getCodigo();
-		entidad.nombre = tipo.getNombre();
-		// Cabe en SMALLINT: el dominio ya revisó el rango de PAR-TCA-01
-		entidad.capacidadJugadores = (short) tipo.getCapacidadJugadores();
+		entidad.actualizarDesde(tipo);
 		return entidad;
+	}
+
+	/** HU16: todo menos el id, que no cambia. */
+	void actualizarDesde(TipoCancha tipo) {
+		codigo = tipo.getCodigo();
+		nombre = tipo.getNombre();
+		// Cabe en SMALLINT: el dominio ya revisó el rango de PAR-TCA-01
+		capacidadJugadores = (short) tipo.getCapacidadJugadores();
 	}
 
 	TipoCancha aDominio() {

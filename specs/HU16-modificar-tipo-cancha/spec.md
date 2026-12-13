@@ -99,7 +99,7 @@ Sin migraciones: la tabla `tipo_cancha` de la V1 ya tiene la restricción única
 |---|---|---|---|
 | CA1 | Cambia código (a mayúsculas y recortado), nombre (recortado) y capacidad; conserva el id | `ca1Modificar_cambiaLosDatosYConservaElId` | Dominio |
 | CA1 | Se guarda; conservar el código propio o escribirlo en minúsculas sí se puede | `ca1Modificar_guardaLosCambios` y `ca1Modificar_mismoCodigoEnMinusculas_seGuarda` | Caso de uso |
-| CA1 | `actualizar` cambia la fila; `existeCodigoEnOtroTipo` excluye el propio tipo | `ca1Actualizar_cambiaCodigoNombreYCapacidad` | Persistencia |
+| CA1 | `actualizar` cambia la fila | `ca1Actualizar_cambiaCodigoNombreYCapacidad` | Persistencia |
 | CA1 | El cambio se ve en las canchas del tipo: la búsqueda (HU18) muestra el nombre nuevo sin tocar la cancha | `ca1Actualizar_seVeEnLasCanchasDelTipo` | Persistencia |
 | CA1 | 200 con `EXI-TCA-02` y el tipo guardado; `GET /api/tipos-cancha` muestra el cambio | `ca1ModificarTipo_200_EXI_TCA_02_yListaActualizada` | REST + punta a punta |
 | CA1 | «Editar» llena el formulario; al guardar muestra EXI-TCA-02, deja los datos guardados y vuelve a pedir la lista | `it('CA1: …')` | Pantalla |
@@ -110,9 +110,11 @@ Sin migraciones: la tabla `tipo_cancha` de la V1 ya tiene la restricción única
 | CA3 | 403 `ERR-TCA-01` por HTTP | `ca3SinRol_403_ERR_TCA_01` | Punta a punta |
 | CA3 | Muestra el mensaje de ERR-TCA-01 tal como llega | `it('CA3: …')` | Pantalla |
 | CA4 | Tipo inexistente: ERR-TCA-05 y nada cambia | `ca4TipoInexistente_ERR_TCA_05` | Caso de uso |
+| CA4 | `buscarPorId` de un id que no existe devuelve vacío | `ca4BuscarPorId_noExiste` | Persistencia |
 | CA4 | 404 `ERR-TCA-05` por HTTP | `ca4TipoInexistente_404_ERR_TCA_05` | Punta a punta |
 | CA4 | Muestra el mensaje de ERR-TCA-05 tal como llega | `it('CA4: …')` | Pantalla |
 | CA5 | Código de otro tipo (también en minúsculas): ERR-TCA-06 con el código en mayúsculas, no se guarda | `ca5CodigoDeOtroTipo_ERR_TCA_06` | Caso de uso |
+| CA5 | `existeCodigoEnOtroTipo` excluye el propio tipo | `ca5ExisteCodigoEnOtroTipo_excluyeElPropio` | Persistencia |
 | CA5 | Dos solicitudes al mismo tiempo: la base rechaza el repetido y se responde ERR-TCA-06 | `ca5Actualizar_codigoRepetido_ERR_TCA_06` | Persistencia |
 | CA5 | 422 `ERR-TCA-06` por HTTP | `ca5CodigoDeOtroTipo_422_ERR_TCA_06` | Punta a punta |
 | CA5 | Muestra ERR-TCA-06 junto al código | `it('CA5: …')` | Pantalla |

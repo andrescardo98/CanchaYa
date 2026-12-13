@@ -47,28 +47,44 @@ class RepositorioTiposCanchaJpa implements RepositorioTiposCancha {
 			// flush para que la base rechace aquí y no al confirmar, donde ya no se podría traducir
 			jpa.saveAndFlush(TipoCanchaEntidad.desde(tipo));
 		} catch (DataIntegrityViolationException e) {
-			// CA4: otra solicitud guardó el mismo código entre la revisión del caso de uso y este insert
-			if (CODIGO_UNICO.equals(nombreRestriccion(e))) {
-				throw new ReglaNegocioException("ERR-TCA-02", tipo.getCodigo());
-			}
-			throw e;
+			// CA4 de HU15: otra solicitud guardó el mismo código entre la revisión del caso de uso y este insert
+			throw traducirCodigoRepetido(e, "ERR-TCA-02", tipo.getCodigo());
 		}
 	}
 
-	// HU16: se implementan en la tarea de persistencia (T3), con su prueba primero
+	// HU16, política 5
 	@Override
+	@Transactional(readOnly = true)
 	public Optional<TipoCancha> buscarPorId(UUID id) {
-		throw new UnsupportedOperationException("HU16, T3");
+		return jpa.findById(id).map(TipoCanchaEntidad::aDominio);
 	}
 
+	// HU16, política 6
 	@Override
 	public boolean existeCodigoEnOtroTipo(String codigo, UUID tipoCanchaId) {
-		throw new UnsupportedOperationException("HU16, T3");
+		return jpa.existsByCodigoAndIdNot(codigo, tipoCanchaId);
 	}
 
+	// HU16. El caso de uso ya revisó que el tipo existe (política 5)
 	@Override
+	@Transactional
 	public void actualizar(TipoCancha tipo) {
-		throw new UnsupportedOperationException("HU16, T3");
+		TipoCanchaEntidad entidad = jpa.findById(tipo.getId())
+				.orElseThrow(() -> new ReglaNegocioException("ERR-TCA-05"));
+		entidad.actualizarDesde(tipo);
+		try {
+			// flush para que la base rechace aquí y no al confirmar, donde ya no se podría traducir
+			jpa.saveAndFlush(entidad);
+		} catch (DataIntegrityViolationException e) {
+			// CA5: otra solicitud dejó el mismo código entre la revisión del caso de uso y este update
+			throw traducirCodigoRepetido(e, "ERR-TCA-06", tipo.getCodigo());
+		}
+	}
+
+	/** uq_tipo_cancha_codigo: ERR-TCA-02 al registrar y ERR-TCA-06 al modificar. Otra violación sigue igual. */
+	private static RuntimeException traducirCodigoRepetido(DataIntegrityViolationException e, String codigoMensaje,
+			String codigo) {
+		return CODIGO_UNICO.equals(nombreRestriccion(e)) ? new ReglaNegocioException(codigoMensaje, codigo) : e;
 	}
 
 	private static String nombreRestriccion(Throwable error) {

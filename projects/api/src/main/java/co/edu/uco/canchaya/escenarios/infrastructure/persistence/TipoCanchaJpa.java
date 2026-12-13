@@ -12,4 +12,7 @@ interface TipoCanchaJpa extends JpaRepository<TipoCanchaEntidad, UUID> {
 	// HU15, política 2
 	boolean existsByCodigo(String codigo);
 
+	// HU16, política 6
+	boolean existsByCodigoAndIdNot(String codigo, UUID id);
+
 }
