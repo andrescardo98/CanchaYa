@@ -89,4 +89,57 @@ describe('TiposCanchaService', () => {
       expect(await respuesta).toBe('Ya existe un tipo de cancha con el código F5.');
     });
   });
+
+  describe('HU16: modificar', () => {
+    it('CA1: envía PUT con el id en la ruta, sin espacios sobrantes, y devuelve EXI-TCA-02 con el tipo guardado', async () => {
+      const respuesta = firstValueFrom(
+        tipos.modificar('t5', { codigo: ' f6 ', nombre: '  Fútbol 6 ', capacidadJugadores: 12 }),
+      );
+      const guardado: TipoCancha = {
+        id: 't5',
+        codigo: 'F6',
+        nombre: 'Fútbol 6',
+        capacidadJugadores: 12,
+      };
+
+      const peticion = backend.expectOne(`${urlTipos}/t5`);
+      expect(peticion.request.method).toBe('PUT');
+      // AG-06: como el constructor de SolicitudModificarTipoCancha. El id va en la ruta, no en el cuerpo
+      expect(peticion.request.body).toEqual({
+        codigo: 'f6',
+        nombre: 'Fútbol 6',
+        capacidadJugadores: 12,
+      });
+      peticion.flush({
+        codigo: 'EXI-TCA-02',
+        mensaje: 'El tipo de cancha se modificó correctamente.',
+        tipoCancha: guardado,
+      });
+
+      // AG-04: el tipo como quedó guardado (el código en mayúsculas lo pone el backend)
+      expect(await respuesta).toEqual({
+        mensaje: 'El tipo de cancha se modificó correctamente.',
+        tipoCancha: guardado,
+      });
+    });
+
+    it('CA5: deja pasar el error del backend sin cambiarlo', async () => {
+      const respuesta = firstValueFrom(
+        tipos.modificar('t5', { codigo: 'F7', nombre: 'Fútbol 5', capacidadJugadores: 10 }),
+      );
+      const error = {
+        errores: [
+          { codigo: 'ERR-TCA-06', mensaje: 'Ya existe otro tipo de cancha con el código F7.' },
+        ],
+      };
+
+      backend
+        .expectOne(`${urlTipos}/t5`)
+        .flush(error, { status: 422, statusText: 'Unprocessable Content' });
+
+      await expect(respuesta).rejects.toSatisfy(
+        (e: HttpErrorResponse) => e.status === 422 && e.error === error,
+      );
+    });
+  });
 });
