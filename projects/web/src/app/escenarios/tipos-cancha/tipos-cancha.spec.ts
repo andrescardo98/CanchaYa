@@ -53,9 +53,10 @@ describe('TiposCancha', () => {
     return pagina.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
   }
 
+  /** Los datos de cada fila, sin la columna del botón «Editar» (HU16). */
   function filas(): string[][] {
     return [...pagina.querySelectorAll('tr[mat-row]')].map((fila) =>
-      [...fila.querySelectorAll('td')].map((celda) => celda.textContent!.trim()),
+      [...fila.querySelectorAll('td:not(.acciones)')].map((celda) => celda.textContent!.trim()),
     );
   }
 
@@ -212,6 +213,156 @@ describe('TiposCancha', () => {
       harness.detectChanges();
 
       expect(error('codigo')).toBeUndefined();
+    });
+
+    describe('HU16: «Editar»', () => {
+      const modificado = 'El tipo de cancha se modificó correctamente.';
+
+      function botonEditar(fila: number): HTMLButtonElement {
+        return pagina.querySelectorAll<HTMLButtonElement>('tr[mat-row] td.acciones button')[fila];
+      }
+
+      /** Edita F5, la segunda fila. */
+      function editarF5() {
+        botonEditar(1).click();
+        harness.detectChanges();
+      }
+
+      function envio() {
+        return backend.expectOne((p) => p.method === 'PUT' && p.url === `${URL_TIPOS}/t5`);
+      }
+
+      function responderError(status: number, errores: { codigo: string; campo?: string; mensaje: string }[]) {
+        envio().flush({ errores }, { status, statusText: 'Error' });
+        harness.detectChanges();
+      }
+
+      function aviso(): string | undefined {
+        return texto('.nuevo-tipo .aviso');
+      }
+
+      it('CA1: cada fila tiene «Editar»; al pulsarlo llena el formulario, cambia el título y el botón y resalta la fila', () => {
+        expect(botonEditar(1).getAttribute('aria-label')).toBe('Editar Fútbol 5');
+
+        editarF5();
+
+        expect(texto('.nuevo-tipo h2')).toBe('Editar tipo de cancha');
+        expect(campo('codigo').value).toBe('F5');
+        expect(campo('nombre').value).toBe('Fútbol 5');
+        expect(campo('capacidadJugadores').value).toBe('10');
+        expect(texto('form button[type="submit"]')).toBe('Guardar cambios');
+        expect(texto('form button.cancelar')).toBe('Cancelar');
+        expect(pagina.querySelectorAll('tr.editando')).toHaveLength(1);
+        expect(pagina.querySelector('tr.editando td')?.textContent?.trim()).toBe('F5');
+        // Los datos de la fila son correctos: no se muestra ningún error
+        expect(pagina.querySelector('mat-error')).toBeNull();
+        // AG-14: el id no se muestra
+        expect(pagina.textContent).not.toContain('t5');
+      });
+
+      it('CA1: al guardar envía PUT con el id, muestra EXI-TCA-02, deja los datos guardados y actualiza la lista', () => {
+        editarF5();
+        escribir('codigo', 'f6');
+        escribir('nombre', ' Fútbol 6 ');
+        escribir('capacidadJugadores', '12');
+        registrar();
+
+        const peticion = envio();
+        // Los tres datos, sin espacios sobrantes (AG-06) y con la capacidad como número; el id va en la ruta
+        expect(peticion.request.body).toEqual({ codigo: 'F6', nombre: 'Fútbol 6', capacidadJugadores: 12 });
+        const guardado: TipoCancha = { id: 't5', codigo: 'F6', nombre: 'Fútbol 6', capacidadJugadores: 12 };
+        peticion.flush({ codigo: 'EXI-TCA-02', mensaje: modificado, tipoCancha: guardado });
+        harness.detectChanges();
+        responderLista([TIPOS[0], guardado, TIPOS[2]]);
+
+        expect(texto('.nuevo-tipo .exito')).toBe(modificado);
+        expect(filas()[1]).toEqual(['F6', 'Fútbol 6', '12 jugadores']);
+        // AG-04: el formulario sigue en edición con los datos guardados
+        expect(texto('.nuevo-tipo h2')).toBe('Editar tipo de cancha');
+        expect(campo('codigo').value).toBe('F6');
+        expect(campo('nombre').value).toBe('Fútbol 6');
+        expect(campo('capacidadJugadores').value).toBe('12');
+      });
+
+      it('P4: en edición no consulta si el código está libre al salir del campo', () => {
+        editarF5();
+        escribir('codigo', 'F7');
+
+        sinConsultaCodigo();
+        expect(error('codigo')).toBeUndefined();
+      });
+
+      it('«Cancelar» vuelve a «Nuevo tipo de cancha» con el formulario vacío y sin fila resaltada', () => {
+        editarF5();
+        pagina.querySelector<HTMLButtonElement>('form button.cancelar')!.click();
+        harness.detectChanges();
+
+        expect(texto('.nuevo-tipo h2')).toBe('Nuevo tipo de cancha');
+        expect(campo('codigo').value).toBe('');
+        expect(texto('form button[type="submit"]')).toBe('+ Registrar tipo');
+        expect(pagina.querySelector('form button.cancelar')).toBeNull();
+        expect(pagina.querySelector('tr.editando')).toBeNull();
+        expect(pagina.querySelector('mat-error')).toBeNull();
+      });
+
+      it('CA2: con datos inválidos no envía nada y muestra el mensaje de cada campo', () => {
+        editarF5();
+        escribir('codigo', 'F-5');
+        escribir('nombre', '   ');
+        registrar();
+
+        expect(error('codigo')).toBe(mensajes.formatoInvalido('codigo'));
+        expect(error('nombre')).toBe(mensajes.obligatorio('nombre'));
+        backend.expectNone((p) => p.method === 'PUT');
+      });
+
+      it('CA3: sin el rol muestra ERR-TCA-01 en el aviso, tal como llega', () => {
+        const sinRol = 'Solo el administrador del sistema puede gestionar los tipos de cancha.';
+        editarF5();
+        registrar();
+        responderError(403, [{ codigo: 'ERR-TCA-01', mensaje: sinRol }]);
+
+        expect(aviso()).toBe(sinRol);
+      });
+
+      it('CA4: si el tipo ya no existe muestra ERR-TCA-05 en el aviso, tal como llega', () => {
+        const noExiste = 'El tipo de cancha no existe.';
+        editarF5();
+        registrar();
+        responderError(404, [{ codigo: 'ERR-TCA-05', mensaje: noExiste }]);
+
+        expect(aviso()).toBe(noExiste);
+      });
+
+      it('CA5: el código de otro tipo muestra ERR-TCA-06 junto al código y conserva lo escrito (AG-04)', () => {
+        const repetido = 'Ya existe otro tipo de cancha con el código F7.';
+        editarF5();
+        escribir('codigo', 'F7');
+        registrar();
+        responderError(422, [{ codigo: 'ERR-TCA-06', mensaje: repetido }]);
+
+        expect(error('codigo')).toBe(repetido);
+        expect(campo('codigo').value).toBe('F7');
+        expect(aviso()).toBeUndefined();
+      });
+
+      it('CA6: con una capacidad de 23 muestra ERR-TCA-03 al salir del campo y no envía nada', () => {
+        editarF5();
+        escribir('capacidadJugadores', '23');
+        expect(error('capacidadJugadores')).toBe(mensajes.texto('ERR-TCA-03'));
+
+        registrar();
+        backend.expectNone((p) => p.method === 'PUT');
+      });
+
+      it('CA6: ERR-TCA-03 del backend va junto a la capacidad', () => {
+        const fueraDeRango = 'La capacidad de jugadores debe estar entre 2 y 22.';
+        editarF5();
+        registrar();
+        responderError(422, [{ codigo: 'ERR-TCA-03', mensaje: fueraDeRango }]);
+
+        expect(error('capacidadJugadores')).toBe(fueraDeRango);
+      });
     });
 
     describe('al registrar', () => {

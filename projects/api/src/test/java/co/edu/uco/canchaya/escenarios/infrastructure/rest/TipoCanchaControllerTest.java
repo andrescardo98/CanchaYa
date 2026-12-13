@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,6 +29,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import co.edu.uco.canchaya.escenarios.application.port.in.ConsultarCodigoTipoCanchaDisponible;
 import co.edu.uco.canchaya.escenarios.application.port.in.ListarTiposCancha;
+import co.edu.uco.canchaya.escenarios.application.port.in.ModificarTipoCancha;
+import co.edu.uco.canchaya.escenarios.application.port.in.ModificarTipoCancha.DatosModificacionTipoCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.RegistrarTipoCancha;
 import co.edu.uco.canchaya.escenarios.application.port.in.RegistrarTipoCancha.DatosRegistroTipoCancha;
 import co.edu.uco.canchaya.escenarios.domain.TipoCancha;
@@ -37,7 +40,7 @@ import co.edu.uco.canchaya.identidad.infrastructure.security.SeguridadParaPrueba
 import co.edu.uco.canchaya.transversal.domain.ReglaNegocioException;
 import co.edu.uco.canchaya.transversal.infrastructure.rest.CatalogoMensajes;
 
-/** HU15 (y la lista de HU6, P7): lo que entra y sale por HTTP. Los casos de uso son dobles. */
+/** HU15, HU16 (y la lista de HU6, P7 de HU15): lo que entra y sale por HTTP. Los casos de uso son dobles. */
 @WebMvcTest(TipoCanchaController.class)
 @Import({ CatalogoMensajes.class, SeguridadParaPruebas.class })
 class TipoCanchaControllerTest {
@@ -57,6 +60,9 @@ class TipoCanchaControllerTest {
 
 	@MockitoBean
 	private ListarTiposCancha listarTipos;
+
+	@MockitoBean
+	private ModificarTipoCancha modificarTipo;
 
 	private static MockHttpServletRequestBuilder conToken(MockHttpServletRequestBuilder peticion) {
 		return peticion.with(jwt().jwt(token -> token.subject(USUARIO.toString())
@@ -207,6 +213,102 @@ class TipoCanchaControllerTest {
 				.andExpect(jsonPath("$[0].codigo").value("F5"))
 				.andExpect(jsonPath("$[0].nombre").value("Fútbol 5"))
 				.andExpect(jsonPath("$[0].capacidadJugadores").value(10));
+	}
+
+	// --- HU16: modificar ----------------------------------------------------------------------------
+
+	private static MockHttpServletRequestBuilder modificar(String id, String cuerpo) {
+		return conToken(put("/api/tipos-cancha/" + id).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+	}
+
+	// CA1: con el tipo guardado, el formulario muestra los datos actualizados (AG-04)
+	@Test
+	void ca1ModificarTipo_200_EXI_TCA_02() throws Exception {
+		when(modificarTipo.ejecutar(any(), eq(ADMINISTRADOR_SISTEMA)))
+				.thenReturn(TipoCancha.reconstruir(F5, "F6", "Fútbol 6", 12));
+
+		mvc.perform(modificar(F5.toString(), cuerpo("\" f6 \"", "\"  Fútbol 6 \"", "12")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.codigo").value("EXI-TCA-02"))
+				.andExpect(jsonPath("$.mensaje").value("El tipo de cancha se modificó correctamente."))
+				.andExpect(jsonPath("$.tipoCancha.id").value(F5.toString()))
+				.andExpect(jsonPath("$.tipoCancha.codigo").value("F6"))
+				.andExpect(jsonPath("$.tipoCancha.nombre").value("Fútbol 6"))
+				.andExpect(jsonPath("$.tipoCancha.capacidadJugadores").value(12));
+
+		// El id sale de la ruta; sin espacios en los extremos (AG-06); las mayúsculas las pone el dominio
+		verify(modificarTipo).ejecutar(new DatosModificacionTipoCancha(F5, "f6", "Fútbol 6", 12),
+				ADMINISTRADOR_SISTEMA);
+	}
+
+	// CA2: las mismas reglas del registro. El rango de la capacidad es CA6 (P5)
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"'\"  \"'    | F8    | 16   | codigo             | ERR-GEN-01",
+			"'\"F12345\"'| F8    | 16   | codigo             | ERR-GEN-03",
+			"'\"F-8\"'   | F8    | 16   | codigo             | ERR-GEN-02",
+			"'\"F8\"'    | LARGO | 16   | nombre             | ERR-GEN-03",
+			"'\"F8\"'    | F8    | null | capacidadJugadores | ERR-GEN-01" })
+	void ca2ModificarConDatosInvalidos_400_noLleganAlCasoDeUso(String codigo, String nombre, String capacidad,
+			String campo, String codigoMensaje) throws Exception {
+		String valorNombre = "LARGO".equals(nombre) ? "\"" + "a".repeat(51) + "\"" : "\"Fútbol 8\"";
+
+		mvc.perform(modificar(F5.toString(), cuerpo(codigo, valorNombre, capacidad)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errores", hasSize(1)))
+				.andExpect(jsonPath("$.errores[0].codigo").value(codigoMensaje))
+				.andExpect(jsonPath("$.errores[0].campo").value(campo));
+		verifyNoInteractions(modificarTipo);
+	}
+
+	// CA2 / AG-03: todos los campos con error a la vez
+	@Test
+	void ca2ModificarConDatosInvalidos_400_conTodosLosErrores() throws Exception {
+		mvc.perform(modificar(F5.toString(), "{}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errores", hasSize(3)));
+		verifyNoInteractions(modificarTipo);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"ERR-TCA-01 | 403 | Solo el administrador del sistema puede gestionar los tipos de cancha.", // CA3
+			"ERR-TCA-05 | 404 | El tipo de cancha no existe.", // CA4
+			"ERR-TCA-03 | 422 | La capacidad de jugadores debe estar entre 2 y 22." }) // CA6
+	void ca3Ca4Ca6ReglasAlModificar(String codigo, int estado, String mensaje) throws Exception {
+		when(modificarTipo.ejecutar(any(), any())).thenThrow(new ReglaNegocioException(codigo));
+
+		mvc.perform(modificar(F5.toString(), cuerpo("\"F8\"", "\"Fútbol 8\"", "23")))
+				.andExpect(status().is(estado))
+				.andExpect(jsonPath("$.errores[0].codigo").value(codigo))
+				.andExpect(jsonPath("$.errores[0].mensaje").value(mensaje));
+	}
+
+	// CA5
+	@Test
+	void ca5CodigoDeOtroTipo_422_ERR_TCA_06() throws Exception {
+		when(modificarTipo.ejecutar(any(), any())).thenThrow(new ReglaNegocioException("ERR-TCA-06", "F7"));
+
+		mvc.perform(modificar(F5.toString(), cuerpo("\"f7\"", "\"Fútbol 5\"", "10")))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.errores[0].codigo").value("ERR-TCA-06"))
+				.andExpect(jsonPath("$.errores[0].mensaje").value("Ya existe otro tipo de cancha con el código F7."));
+	}
+
+	@Test
+	void modificarConIdQueNoEsUuid_400_ERR_GEN_07() throws Exception {
+		mvc.perform(modificar("no-es-uuid", cuerpo("\"F8\"", "\"Fútbol 8\"", "16")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errores[0].codigo").value("ERR-GEN-07"));
+		verifyNoInteractions(modificarTipo);
+	}
+
+	@Test
+	void sinTokenNoSePuedeModificar() throws Exception {
+		mvc.perform(put("/api/tipos-cancha/" + F5).contentType(MediaType.APPLICATION_JSON)
+				.content(cuerpo("\"F8\"", "\"Fútbol 8\"", "16")))
+				.andExpect(status().isUnauthorized());
+		verifyNoInteractions(modificarTipo);
 	}
 
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -136,6 +137,21 @@ class RegistrarTipoCanchaCasoUsoTest {
 		@Override
 		public void guardar(TipoCancha tipo) {
 			real.guardar(tipo);
+		}
+
+		@Override
+		public Optional<TipoCancha> buscarPorId(UUID id) {
+			return real.buscarPorId(id);
+		}
+
+		@Override
+		public boolean existeCodigoEnOtroTipo(String codigo, UUID tipoCanchaId) {
+			return real.existeCodigoEnOtroTipo(codigo, tipoCanchaId);
+		}
+
+		@Override
+		public void actualizar(TipoCancha tipo) {
+			real.actualizar(tipo);
 		}
 
 	}

@@ -21,7 +21,7 @@ import co.edu.uco.canchaya.escenarios.domain.EstadoCancha;
 import co.edu.uco.canchaya.escenarios.domain.EstadoEscenario;
 import co.edu.uco.canchaya.escenarios.domain.TipoCancha;
 
-/** Repositorios falsos que comparten las pruebas de los casos de uso de canchas (HU6, HU9, HU10 y HU20) y de tipos de cancha (HU15). */
+/** Repositorios falsos que comparten las pruebas de los casos de uso de canchas (HU6, HU9, HU10 y HU20) y de tipos de cancha (HU15 y HU16). */
 final class CanchasEnMemoria {
 
 	final Map<UUID, Escenario> escenarios = new HashMap<>();
@@ -220,6 +220,23 @@ final class CanchasEnMemoria {
 			@Override
 			public void guardar(TipoCancha tipo) {
 				tipos.add(tipo);
+			}
+
+			// HU16: una copia, para que modificarla no cambie lo guardado antes de actualizar
+			@Override
+			public Optional<TipoCancha> buscarPorId(UUID id) {
+				return tipos.stream().filter(t -> t.getId().equals(id)).findFirst().map(t -> TipoCancha
+						.reconstruir(t.getId(), t.getCodigo(), t.getNombre(), t.getCapacidadJugadores()));
+			}
+
+			@Override
+			public boolean existeCodigoEnOtroTipo(String codigo, UUID tipoCanchaId) {
+				return tipos.stream().anyMatch(t -> t.getCodigo().equals(codigo) && !t.getId().equals(tipoCanchaId));
+			}
+
+			@Override
+			public void actualizar(TipoCancha tipo) {
+				tipos.replaceAll(t -> t.getId().equals(tipo.getId()) ? tipo : t);
 			}
 		};
 	}

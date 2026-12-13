@@ -1,15 +1,26 @@
-import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { mensajeDeCampo, mensajeDeError, mostrarErroresDelBackend } from '../../core/errores-formulario';
 import { MensajesService } from '../../core/mensajes.service';
 import { formato, longitud, sinSoloEspacios, soloTocados } from '../../core/validadores';
 import { TipoCancha } from '../canchas.service';
-import { TiposCanchaService } from '../tipos-cancha.service';
+import { DatosRegistroTipoCancha, TiposCanchaService } from '../tipos-cancha.service';
 
 type Campo = 'codigo' | 'nombre' | 'capacidadJugadores';
 
@@ -39,21 +50,30 @@ function capacidadEnRango(control: AbstractControl<string>): ValidationErrors | 
 
 /**
  * Las reglas del dominio responden sin `campo` (ReglaNegocioException). Esta tabla solo dice junto a qué
- * campo se muestra cada mensaje; no decide nada (como en HU6). ERR-TCA-01 no está: va al aviso.
+ * campo se muestra cada mensaje; no decide nada (como en HU6). ERR-TCA-01 y ERR-TCA-05 no están: van al aviso.
  */
 const CAMPO_POR_CODIGO: Record<string, Campo> = {
   'ERR-TCA-02': 'codigo', // CA4
-  'ERR-TCA-03': 'capacidadJugadores', // CA5
+  'ERR-TCA-03': 'capacidadJugadores', // CA5 de HU15 y CA6 de HU16
+  'ERR-TCA-06': 'codigo', // CA5 de HU16
 };
 
 /**
- * Pantalla «Tipos de cancha» (HU15), prototipo «10 Tipos de cancha». Muestra el catálogo y el formulario
- * para registrar un tipo nuevo. La protección de la lista, INF-TCA-01 y la columna «Canchas» son de HU14;
- * «Editar» y «Eliminar», de HU16 y HU17 (P1). Quién puede registrar lo decide el backend (ERR-TCA-01, RT-01).
+ * Pantalla «Tipos de cancha» (HU15 y HU16), prototipo «10 Tipos de cancha». Muestra el catálogo y un
+ * formulario que registra un tipo nuevo o, con «Editar», modifica el de la fila (P1 de HU16). La protección
+ * de la lista, INF-TCA-01 y la columna «Canchas» son de HU14; «Eliminar», de HU17. Quién puede registrar o
+ * modificar lo decide el backend (ERR-TCA-01, RT-01).
  */
 @Component({
   selector: 'app-tipos-cancha',
-  imports: [ReactiveFormsModule, MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [
+    ReactiveFormsModule,
+    MatTableModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+  ],
   templateUrl: './tipos-cancha.html',
   styleUrl: './tipos-cancha.scss',
 })
@@ -62,8 +82,9 @@ export class TiposCancha {
   private readonly tiposService = inject(TiposCanchaService);
   private readonly destruir = inject(DestroyRef);
   private readonly cambios = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
 
-  protected readonly columnas = ['codigo', 'nombre', 'capacidadJugadores'];
+  protected readonly columnas = ['codigo', 'nombre', 'capacidadJugadores', 'acciones'];
   protected readonly capacidadMinima = CAPACIDAD_MINIMA;
   protected readonly capacidadMaxima = CAPACIDAD_MAXIMA;
 
@@ -74,10 +95,16 @@ export class TiposCancha {
 
   protected readonly soloTocados = soloTocados;
 
-  /** EXI-TCA-01 tal como llega (CA1, P8). */
+  /** HU16 (P1): el tipo que se está modificando, o null si el formulario registra uno nuevo. */
+  protected readonly editando = signal<TipoCancha | null>(null);
+
+  private readonly tarjetaFormulario = viewChild.required<ElementRef<HTMLFormElement>>('tarjetaFormulario');
+  private readonly campoCodigo = viewChild.required<ElementRef<HTMLInputElement>>('campoCodigo');
+
+  /** EXI-TCA-01 o EXI-TCA-02 tal como llega (CA1, P8 de HU15). */
   protected readonly exito = signal<string | null>(null);
 
-  /** Error del registro que no va junto a un campo (ERR-TCA-01) o ERR-GEN-07 (AG-10). */
+  /** Error que no va junto a un campo (ERR-TCA-01, ERR-TCA-05) o ERR-GEN-07 (AG-10). */
   protected readonly aviso = signal<string | null>(null);
 
   /** Mientras espera la respuesta no se vuelve a enviar. */
@@ -120,7 +147,8 @@ export class TiposCancha {
    */
   protected verificarCodigo(): void {
     const control = this.formulario.controls.codigo;
-    if (control.invalid) {
+    // P4 de HU16: al editar no se consulta (diría que el código propio está ocupado); ERR-TCA-06 llega al guardar
+    if (control.invalid || this.editando()) {
       return;
     }
     const codigo = control.value;
@@ -140,7 +168,34 @@ export class TiposCancha {
       });
   }
 
-  protected registrar(): void {
+  /**
+   * HU16, CA1 (P1): lleva el tipo de la fila al formulario. La lista ya trae todos sus datos, así que no
+   * hace falta otra consulta. En el celular el formulario está debajo de la lista: se lleva la vista hasta él.
+   */
+  protected editar(tipo: TipoCancha): void {
+    this.editando.set(tipo);
+    this.exito.set(null);
+    this.aviso.set(null);
+    this.llenarCon(tipo);
+    afterNextRender(
+      () => {
+        this.tarjetaFormulario().nativeElement.scrollIntoView?.({ behavior: 'smooth' });
+        this.campoCodigo().nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** HU16 (P1): vuelve a «Nuevo tipo de cancha» con el formulario vacío. */
+  protected cancelarEdicion(): void {
+    this.editando.set(null);
+    this.exito.set(null);
+    this.aviso.set(null);
+    this.formulario.reset();
+  }
+
+  /** El botón del formulario: registra (HU15) o guarda los cambios del tipo que se edita (HU16). */
+  protected enviar(): void {
     if (this.enviando()) {
       return;
     }
@@ -154,9 +209,19 @@ export class TiposCancha {
 
     this.enviando.set(true);
     const { codigo, nombre, capacidadJugadores } = this.formulario.getRawValue();
+    // Ya pasó el formato de entero: el número es exacto
+    const datos = { codigo, nombre, capacidadJugadores: Number(capacidadJugadores.trim()) };
+    const tipo = this.editando();
+    if (tipo) {
+      this.modificar(tipo.id, datos);
+    } else {
+      this.registrar(datos);
+    }
+  }
+
+  private registrar(datos: DatosRegistroTipoCancha): void {
     this.tiposService
-      // Ya pasó el formato de entero: el número es exacto
-      .registrar({ codigo, nombre, capacidadJugadores: Number(capacidadJugadores.trim()) })
+      .registrar(datos)
       .pipe(takeUntilDestroyed(this.destruir))
       .subscribe({
         next: (mensaje) => {
@@ -166,12 +231,41 @@ export class TiposCancha {
           this.enviando.set(false);
           this.cargarTipos();
         },
-        error: (error: unknown) => {
-          // AG-04: se conserva lo escrito
-          this.aviso.set(mostrarErroresDelBackend(this.formulario, error, CAMPO_POR_CODIGO, this.mensajes));
-          this.enviando.set(false);
-        },
+        error: (error: unknown) => this.mostrarError(error),
       });
+  }
+
+  /** HU16. */
+  private modificar(id: string, datos: DatosRegistroTipoCancha): void {
+    this.tiposService
+      .modificar(id, datos)
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe({
+        next: ({ mensaje, tipoCancha }) => {
+          // CA1: mensaje de éxito; el formulario sigue en edición con los datos guardados (AG-04) y la lista se actualiza
+          this.exito.set(mensaje);
+          this.editando.set(tipoCancha);
+          this.llenarCon(tipoCancha);
+          this.enviando.set(false);
+          this.cargarTipos();
+        },
+        error: (error: unknown) => this.mostrarError(error),
+      });
+  }
+
+  /** Sin marcar los campos como tocados: con datos guardados no hay nada que corregir. */
+  private llenarCon(tipo: TipoCancha): void {
+    this.formulario.reset({
+      codigo: tipo.codigo,
+      nombre: tipo.nombre,
+      capacidadJugadores: String(tipo.capacidadJugadores),
+    });
+  }
+
+  /** AG-04: con error se conserva lo escrito; cada mensaje va junto a su campo o al aviso. */
+  private mostrarError(error: unknown): void {
+    this.aviso.set(mostrarErroresDelBackend(this.formulario, error, CAMPO_POR_CODIGO, this.mensajes));
+    this.enviando.set(false);
   }
 
   /** CA1: la lista del catálogo, al abrir y después de registrar. */
