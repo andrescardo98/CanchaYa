@@ -8,5 +8,5 @@
 - [x] T4 · REST · `PUT /api/tipos-cancha/{id}` en `TipoCanchaController`, `SolicitudModificarTipoCancha`, `RespuestaModificarTipoCancha`, `ERR-TCA-05 → 404` y `EXI-TCA-02`, `ERR-TCA-05` y `ERR-TCA-06` en `catalogo-mensajes.properties` (CA1, CA2)
 - [x] T5 · Punta a punta · `ModificacionTipoCanchaPuntaAPuntaTest`: modificar y verlo en la lista, sin rol, tipo inexistente, código de otro tipo y capacidad fuera de rango (CA1, CA3 a CA6)
 - [x] T6 · Pantalla · `TiposCanchaService.modificar`, con su prueba (CA1)
-- [ ] T7 · Pantalla · «Editar» en cada fila y modo edición del formulario de `TiposCancha`, en celular y computador (CA1 a CA6)
+- [x] T7 · Pantalla · «Editar» en cada fila y modo edición del formulario de `TiposCancha`, en celular y computador (CA1 a CA6)
 - [ ] T8 · Verificación · `./mvnw verify`; `npx ng lint`, `npx ng test --watch=false` y `npx ng build`; `/pull-request`

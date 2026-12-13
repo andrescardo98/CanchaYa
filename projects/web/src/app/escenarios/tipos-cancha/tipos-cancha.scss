@@ -37,6 +37,27 @@ td.codigo {
   font-weight: 600;
 }
 
+// HU16 (P1): «Editar» al final de la fila, como en el prototipo
+td.acciones {
+  text-align: end;
+  white-space: nowrap;
+}
+
+// La fila que se está editando se distingue de las demás
+tr.editando td {
+  background-color: var(--mat-sys-secondary-container);
+}
+
+// El encabezado de la columna de botones solo lo leen los lectores de pantalla
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 // --- Formulario «Nuevo tipo de cancha» ------------------------------------------------------
 .nuevo-tipo {
   display: flex;
@@ -53,6 +74,11 @@ td.codigo {
   button {
     width: 100%;
     margin-top: 16px;
+  }
+
+  // HU16: «Cancelar» debajo de «Guardar cambios»
+  button.cancelar {
+    margin-top: 8px;
   }
 }
 
