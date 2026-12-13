@@ -1,6 +1,6 @@
 # HU16 · Modificar un tipo de cancha
 
-**Estado:** Aprobada (10-dic-2026) · **HU:** [HU16](../../docs/historias/HU16.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** backend y pantalla
+**Estado:** Implementada (13-dic-2026) · **HU:** [HU16](../../docs/historias/HU16.md) · **Módulo:** Escenarios y canchas (`co.edu.uco.canchaya.escenarios`) · **Alcance:** backend y pantalla
 
 ## Fuentes
 
