@@ -59,6 +59,7 @@ class ManejadorErrores {
 			Map.entry("ERR-CAN-02", HttpStatus.FORBIDDEN), // HU6: no es el propietario del escenario
 			Map.entry("ERR-CAN-07", HttpStatus.NOT_FOUND), // HU9: no existe la cancha
 			Map.entry("ERR-TCA-01", HttpStatus.FORBIDDEN), // HU15: solo el administrador del sistema gestiona los tipos
+			Map.entry("ERR-TCA-05", HttpStatus.NOT_FOUND), // HU16: no existe el tipo de cancha
 			// HU18: los ERR-GEN-01, 02 y 04 que lanza un caso de uso responden igual que los de la validación (400)
 			Map.entry("ERR-GEN-01", HttpStatus.BAD_REQUEST),
 			Map.entry("ERR-GEN-02", HttpStatus.BAD_REQUEST),

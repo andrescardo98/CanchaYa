@@ -101,9 +101,11 @@ Sin migraciones: la tabla `tipo_cancha` de la V1 ya tiene la restricción única
 | CA1 | Se guarda; conservar el código propio o escribirlo en minúsculas sí se puede | `ca1Modificar_guardaLosCambios` y `ca1Modificar_mismoCodigoEnMinusculas_seGuarda` | Caso de uso |
 | CA1 | `actualizar` cambia la fila | `ca1Actualizar_cambiaCodigoNombreYCapacidad` | Persistencia |
 | CA1 | El cambio se ve en las canchas del tipo: la búsqueda (HU18) muestra el nombre nuevo sin tocar la cancha | `ca1Actualizar_seVeEnLasCanchasDelTipo` | Persistencia |
-| CA1 | 200 con `EXI-TCA-02` y el tipo guardado; `GET /api/tipos-cancha` muestra el cambio | `ca1ModificarTipo_200_EXI_TCA_02_yListaActualizada` | REST + punta a punta |
+| CA1 | 200 con `EXI-TCA-02` y el tipo guardado; el id sale de la ruta y llega sin espacios en los extremos | `ca1ModificarTipo_200_EXI_TCA_02` | REST |
+| CA1 | Lo mismo por HTTP con la base real; `GET /api/tipos-cancha` muestra el cambio | `ca1ModificarTipo_200_EXI_TCA_02_yListaActualizada` | Punta a punta |
 | CA1 | «Editar» llena el formulario; al guardar muestra EXI-TCA-02, deja los datos guardados y vuelve a pedir la lista | `it('CA1: …')` | Pantalla |
-| CA2 | Código vacío, de 1 o 6 caracteres o con símbolos; nombre vacío o de 51; capacidad ausente: 400 con todos los ERR-GEN y no se llama al caso de uso | `ca2DatosInvalidos_400_conTodosLosErrores` | REST |
+| CA2 | Código vacío, de 6 caracteres o con símbolos; nombre de 51; capacidad ausente: 400 con su ERR-GEN y su campo; sin ningún dato, los 3 errores a la vez. No se llama al caso de uso | `ca2ModificarConDatosInvalidos_400_noLleganAlCasoDeUso` y `ca2ModificarConDatosInvalidos_400_conTodosLosErrores` | REST |
+| CA3, CA4, CA6 | ERR-TCA-01 → 403, ERR-TCA-05 → 404 y ERR-TCA-03 → 422, con el texto del catálogo; ERR-TCA-06 → 422 con el código | `ca3Ca4Ca6ReglasAlModificar` y `ca5CodigoDeOtroTipo_422_ERR_TCA_06` | REST |
 | CA2 | Con datos inválidos no envía nada y muestra los mensajes de cada campo | `it('CA2: …')` | Pantalla |
 | CA3 | Jugador y administrador de cancha: ERR-TCA-01 y el tipo no cambia | `ca3SinRolAdministradorSistema_ERR_TCA_01` | Dominio |
 | CA3 | No se guarda nada, también si el `id` no existe (403 antes que 404, P2) | `ca3SinRol_noGuarda` y `ca3SinRolEIdInexistente_ERR_TCA_01` | Caso de uso |
